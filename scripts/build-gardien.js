@@ -1,9 +1,9 @@
-// Compile native/gardien/Gardien.cs en gardien.exe avec le csc.exe fourni par Windows (.NET Framework 4).
+// Compile src/main/native/gardien/Gardien.cs en gardien.exe avec le csc.exe fourni par Windows (.NET Framework 4).
 const fs = require('fs');
 const path = require('path');
 const { spawnSync } = require('child_process');
 
-const dir = path.join(__dirname, '..', 'native', 'gardien');
+const dir = path.join(__dirname, '..', 'src', 'main', 'native', 'gardien');
 const source = path.join(dir, 'Gardien.cs');
 const output = path.join(dir, 'gardien.exe');
 

@@ -4,7 +4,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const logs = require('../lib/logs');
+const logs = require('../src/main/lib/logs');
 
 const J1 = '11111111-2222-3333-4444-555555555555';
 const J2 = '99999999-2222-3333-4444-555555555555';

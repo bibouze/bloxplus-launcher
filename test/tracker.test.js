@@ -7,9 +7,9 @@ const path = require('path');
 
 const logs = fs.mkdtempSync(path.join(os.tmpdir(), 'bp-logs-'));
 // Remplace lib/paths avant de charger le tracker (logsDir est lu à l'import).
-const pathsId = require.resolve('../lib/paths');
+const pathsId = require.resolve('../src/main/lib/paths');
 require.cache[pathsId] = { id: pathsId, filename: pathsId, loaded: true, exports: { logsDir: logs } };
-const { Tracker, levelFromXp } = require('../lib/tracker');
+const { Tracker, levelFromXp } = require('../src/main/lib/tracker');
 
 const FIXTURE = path.join(__dirname, 'fixtures', 'Player_log.txt');
 const LOG = path.join(logs, '20261024T100000Z_Player_ab.log');

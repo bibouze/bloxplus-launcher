@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { JsonStore } = require('../lib/store');
+const { JsonStore } = require('../src/main/lib/store');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'bp-store-'));
 

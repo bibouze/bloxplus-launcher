@@ -3,6 +3,7 @@ const { app, BrowserWindow, ipcMain, shell, Notification, screen, Tray, Menu, na
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const ROOT = path.join(__dirname, '..', '..'); // racine du dépôt (assets, presets, captures)
 const { spawn } = require('child_process');
 
 const { JsonStore } = require('./lib/store');
@@ -49,7 +50,7 @@ const modsDir = path.join(userData, 'mods');
 const reshadeStore = path.join(userData, 'reshade');
 const presetsDir = app.isPackaged
   ? path.join(process.resourcesPath, 'presets', 'reshade')
-  : path.join(__dirname, 'presets', 'reshade');
+  : path.join(ROOT, 'presets', 'reshade');
 
 let mainWindow = null;
 let overlayWindow = null;
@@ -377,7 +378,7 @@ function showOverlay() {
   });
   overlayWindow.setAlwaysOnTop(true, 'screen-saver');
   overlayWindow.setIgnoreMouseEvents(true);
-  overlayWindow.loadFile(path.join(__dirname, 'overlay', 'overlay.html'));
+  overlayWindow.loadFile(path.join(__dirname, '..', 'overlay', 'overlay.html'));
   overlayWindow.once('ready-to-show', () => overlayWindow?.showInactive());
   overlayWindow.on('closed', () => { overlayWindow = null; });
   overlayTimer = setInterval(() => {
@@ -402,7 +403,7 @@ function send(channel, payload) {
 function enterPlayMode() {
   playHidden = true;
   if (!tray) {
-    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'icon.png')).resize({ width: 16, height: 16 }));
+    tray = new Tray(nativeImage.createFromPath(path.join(ROOT, 'assets', 'icon.png')).resize({ width: 16, height: 16 }));
     tray.setToolTip('BloxPlus — en jeu');
     tray.setContextMenu(Menu.buildFromTemplate([
       { label: 'Ouvrir BloxPlus', click: () => showMainWindow(true) },
@@ -435,10 +436,10 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280, height: 800, minWidth: 1040, minHeight: 680,
     frame: false, backgroundColor: '#090b11', show: false,
-    icon: path.join(__dirname, 'assets', 'icon.png'),
+    icon: path.join(ROOT, 'assets', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
-  mainWindow.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  mainWindow.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
   mainWindow.once('ready-to-show', () => { if (!CAPTURE) bringToFront(mainWindow); });
   mainWindow.on('maximize', () => send('win:state', { maximized: true }));
   mainWindow.on('unmaximize', () => send('win:state', { maximized: false }));
@@ -449,7 +450,7 @@ function createWindow() {
 
 // Mode capture : enregistre une image de chaque onglet (utilisé pour la doc et les tests).
 async function runCapture() {
-  const out = process.env.CAPTURE_DIR || path.join(__dirname, 'captures');
+  const out = process.env.CAPTURE_DIR || path.join(ROOT, 'captures');
   fs.mkdirSync(out, { recursive: true });
   const tabs = ['home', 'games', 'friends', 'admins', 'optimize', 'shaders', 'settings'];
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));

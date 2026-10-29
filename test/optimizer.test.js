@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { gpuScore, framerateFor, PRESETS, PRESET_KEYS } = require('../lib/optimizer');
+const { gpuScore, framerateFor, PRESETS, PRESET_KEYS } = require('../src/main/lib/optimizer');
 
 test('gpuScore classe les cartes par puissance', () => {
   const s = (n) => gpuScore(n);
@@ -33,6 +33,6 @@ test('PRESETS : 4 niveaux complets, PRESET_KEYS = union des flags', () => {
 });
 
 test('PRESETS : les flags sont tous dans la liste autorisée par Roblox', () => {
-  const { ALLOWLIST } = require('../lib/fflags');
+  const { ALLOWLIST } = require('../src/main/lib/fflags');
   for (const k of PRESET_KEYS) assert.ok(ALLOWLIST.includes(k), k);
 });

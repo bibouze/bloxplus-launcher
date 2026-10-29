@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { extractUri } = require('../lib/protocol');
+const { extractUri } = require('../src/main/lib/protocol');
 
 test('extractUri trouve roblox: et roblox-player: (insensible à la casse)', () => {
   assert.strictEqual(extractUri(['app.exe', 'roblox://placeId=1']), 'roblox://placeId=1');

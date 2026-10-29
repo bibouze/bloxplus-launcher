@@ -58,6 +58,10 @@ Les installateurs sont aussi construits automatiquement par GitHub Actions quand
 - **Temps de jeu et région** : BloxPlus lit les logs de Roblox pour savoir dans quel jeu et sur quel serveur tu es. La ville du serveur est demandée à ipinfo.io uniquement si tu actives l'option.
 - **Données publiques uniquement** : amis, admins, jeux et serveurs viennent des API publiques de Roblox. Aucun mot de passe ni cookie n'est demandé.
 
+## Contribuer
+
+Voir [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Limites connues
 
 - Depuis septembre 2025, Roblox ignore les FastFlags qui ne sont pas sur sa liste autorisée. L'éditeur les signale.
@@ -68,11 +72,11 @@ Les installateurs sont aussi construits automatiquement par GitHub Actions quand
 ## Structure
 
 ```
-main.js            processus principal (fenêtre, lancement, surveillance)
-preload.js         pont sécurisé vers la page
-lib/               Roblox, FastFlags, mods, shaders, optimisation, suivi des sessions
-renderer/          interface (HTML, CSS, une vue par onglet)
-overlay/           pastille du temps de jeu
+src/main/main.js   processus principal (fenêtre, lancement, surveillance)
+src/main/preload.js pont sécurisé vers la page
+src/main/lib/     Roblox, FastFlags, mods, shaders, optimisation, suivi des sessions
+src/renderer/    interface (HTML, CSS, une vue par onglet)
+src/overlay/     pastille du temps de jeu
 presets/reshade/   styles de shaders
 ```
 

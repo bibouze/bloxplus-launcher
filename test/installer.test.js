@@ -7,7 +7,7 @@ const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const { execFileSync } = require('child_process');
-const installer = require('../lib/installer');
+const installer = require('../src/main/lib/installer');
 
 const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'bp-inst-'));

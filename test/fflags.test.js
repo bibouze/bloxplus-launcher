@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { ALLOWLIST, PRESET_FLAGS, readFromVersion, writeToVersion } = require('../lib/fflags');
+const { ALLOWLIST, PRESET_FLAGS, readFromVersion, writeToVersion } = require('../src/main/lib/fflags');
 
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'bp-ff-'));
 

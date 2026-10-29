@@ -8,4 +8,4 @@ CLAUDE.md
 coordination/
 .ignore
 versions/
-native/gardien/*.exe
+src/main/native/gardien/*.exe
