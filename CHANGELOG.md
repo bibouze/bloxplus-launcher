@@ -7,7 +7,7 @@
 - Mise à jour automatique de BloxPlus, avec vérification du fichier téléchargé.
 - Historique des serveurs rejoints et favoris.
 - Sécurité renforcée : valeurs contrôlées, navigation bloquée, fichiers tiers vérifiés.
-- Fichiers pour Linux et macOS (jamais testés).
+- Fichiers pour Linux (jamais testés). Pas de fichier macOS pour cette version.
 
 Limites connues :
 

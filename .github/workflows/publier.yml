@@ -1,0 +1,39 @@
+# Secours : publie une version avec les fichiers déjà fabriqués par « Build »,
+# quand un des systèmes n'a pas pu l'être (par exemple aucune machine macOS libre).
+name: Publier
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Étiquette de la version (v1.2.3)
+        required: true
+      run_id:
+        description: Numéro de l'exécution Build de cette étiquette
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Vérifier que les fichiers viennent bien de cette étiquette
+        run: |
+          test "$(gh run view "$RUN_ID" --json headBranch,workflowName -q '.workflowName+" "+.headBranch')" = "Build $TAG"
+      - run: gh run download "$RUN_ID" --dir dist --pattern 'BloxPlus-Launcher-*'
+      - name: Publier
+        run: |
+          awk -v t="## ${TAG#v}" '$0==t{p=1;next} /^## /{p=0} p' CHANGELOG.md > notes.md
+          test -s notes.md
+          find dist -name '*.exe' | grep -q .
+          find dist -type f -print0 | xargs -0 gh release create "$TAG" --verify-tag --latest --title "$TAG" --notes-file notes.md
