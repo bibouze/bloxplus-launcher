@@ -1,8 +1,23 @@
 # Changelog
 
+## 1.1.0-beta.2
+
+- Interface en français, anglais, espagnol et chinois.
+- Thèmes clair, sombre ou comme le système ; fenêtre utilisable dès 800 × 560.
+- Mise à jour automatique de BloxPlus, avec vérification du fichier téléchargé.
+- Historique des serveurs rejoints et favoris.
+- Sécurité renforcée : valeurs contrôlées, navigation bloquée, fichiers tiers vérifiés.
+- Fichiers pour Linux et macOS (jamais testés).
+
+Limites connues :
+
+- Les shaders ne s'installent pas dans cette version.
+- Le statut en ligne des amis et des admins ne s'affiche pas : Roblox le refuse sans compte connecté.
+- Installateur pas encore essayé avec un vrai jeu.
+
 ## 1.1.0-beta.1
 
-- BetterBLOX est intégré : plus d'onglet à part, les FastFlags sont dans Optimisation, le reste dans Paramètres.
+- Réglages regroupés : plus d'onglet à part, les FastFlags sont dans Optimisation, le reste dans Paramètres.
 - Accueil : bouton Jouer, jeux récents et amis connectés avec Rejoindre.
 - BloxPlus installe et met à jour Roblox lui-même et remplace son launcher (gestionnaire `roblox://`).
 - Mode de jeu léger : BloxPlus quitte pendant la partie, un gardien natif (moins de 1 Mo) le relance à la fermeture de Roblox.

@@ -1,5 +1,5 @@
 // Fait de BloxPlus le programme qui s'ouvre quand on clique sur « Jouer » sur roblox.com
-// (protocoles roblox-player: et roblox:), comme Bloxstrap. Les valeurs d'origine sont sauvegardées.
+// (protocoles roblox-player: et roblox:). Les valeurs d'origine sont sauvegardées.
 const { app } = require('electron');
 const { regAdd, regQuery } = require('./system');
 

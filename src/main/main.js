@@ -114,7 +114,7 @@ async function applyShadersIfIdle() {
   try { shaders.apply(v.dir, reshadeStore, presetsDir, store.data.shaders); } catch { /* retenté au lancement */ }
 }
 
-// Garde le mutex de Roblox pour autoriser plusieurs fenêtres (comme Bloxstrap / BetterStrap).
+// Garde le mutex de Roblox pour autoriser plusieurs fenêtres.
 function ensureMultiInstanceMutex() {
   if (mutexHolder && mutexHolder.exitCode === null) return;
   const script = `$m = New-Object System.Threading.Mutex($false, 'ROBLOX_singletonMutex'); [void]$m.WaitOne(0); Wait-Process -Id ${process.pid}`;
