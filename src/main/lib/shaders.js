@@ -6,7 +6,9 @@
 //    (donc aussi après une mise à jour de Roblox), ou retire ReShade si les shaders sont coupés.
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const installer = require('./installer');
+const { own } = require('./settings'); // options : propriétés propres seulement (CONTRACTS §5.0)
 
 const RESHADE_FILES = ['dxgi.dll', 'ReShade.ini', 'ReShadePreset.ini'];
 const SHADER_DIR = 'reshade-shaders';
@@ -14,12 +16,28 @@ const INFO_FILE = 'reshade.json';
 
 const HOSTS = [/^reshade\.me$/, /^github\.com$/, /^codeload\.github\.com$/];
 const URLS = {
-  home: 'https://reshade.me/',
   setup: (v) => `https://reshade.me/downloads/ReShade_Setup_${v}.exe`,
   slim: 'https://github.com/crosire/reshade-shaders/archive/slim.zip',
   sweetfx: 'https://github.com/CeeJayDK/SweetFX/archive/master.zip',
 };
-const FALLBACK_VERSION = '6.8.0'; // utilisée si la page d'accueil de reshade.me n'indique pas la version
+// ReShade figé (CONTRACTS §5.0, audit E2) : une seule version, ses empreintes vérifiées avant l'extraction (installateur)
+// et avant la copie (DLL). Tant qu'une empreinte manque, l'installation est refusée. Changer de version = changer
+// les trois valeurs ensemble, après avoir vérifié le fichier officiel.
+const RESHADE = {
+  version: '6.8.0',
+  setupSha256: null, // sha256 de ReShade_Setup_<version>.exe (reshade.me) — À FIGER
+  dllSha256: null, // sha256 de ReShade64.dll extraite de cet installateur — À FIGER
+};
+const sha256File = (file) => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+const pinned = (pin) => /^[0-9a-f]{64}$/.test(pin?.dllSha256 || '');
+// DLL conforme à l'empreinte figée ; jamais vrai tant que l'empreinte vaut null.
+const dllMatches = (file, pin) => {
+  if (!pinned(pin)) return false;
+  try { return sha256File(file) === pin.dllSha256; } catch { return false; }
+};
+// ReShade de <userData>/reshade utilisable : version figée ET empreinte de la DLL (audit E2, revue 3.0). Une DLL plus
+// ancienne (installée par la 1.1.0-beta.1, jamais vérifiée) ne compte pas.
+const verifiedStore = (storeDir, pin) => readInfo(storeDir)?.reshadeVersion === pin.version && dllMatches(path.join(storeDir, 'dxgi.dll'), pin);
 const MIN_DLL_BYTES = 500000;
 // Effets exigés par les préréglages (presets/reshade/*.ini).
 const REQUIRED_EFFECTS = ['SMAA', 'FakeHDR', 'LiftGammaGain', 'Tonemap', 'LumaSharpen', 'Curves', 'Technicolor2', 'Vibrance', 'Vignette'];
@@ -41,10 +59,10 @@ const readInfo = (storeDir) => {
 const hasEffects = (root) => REQUIRED_EFFECTS.every((n) => fs.existsSync(path.join(root, SHADER_DIR, 'Shaders', 'SweetFX', `${n}.fx`)))
   && fs.existsSync(path.join(root, SHADER_DIR, 'Shaders', 'ReShade.fxh'));
 
-// → { installed, enabled, preset, reshadeVersion }
-function status(storeDir, cfg = {}) {
+// → { installed, enabled, preset, reshadeVersion } ; pin : essais seulement.
+function status(storeDir, cfg = {}, pin = RESHADE) {
   return {
-    installed: fs.existsSync(path.join(storeDir, 'dxgi.dll')) && hasEffects(storeDir),
+    installed: verifiedStore(storeDir, pin) && hasEffects(storeDir),
     enabled: !!cfg.enabled,
     preset: cfg.preset || '1-naturel',
     reshadeVersion: readInfo(storeDir)?.reshadeVersion || null,
@@ -67,22 +85,21 @@ function defaultIni() {
 
 /**
  * Télécharge ReShade et les shaders dans `storeDir`. Remplace une installation incomplète.
- * opts : { onProgress({phase, done, total, message?}), urls, hosts, allowLocalHttp } (urls/hosts/allowLocalHttp : essais)
+ * opts : { onProgress({phase, done, total, message?}), urls, hosts, allowLocalHttp, reshade } (sauf onProgress : essais)
  */
-async function install(storeDir, opts = {}) {
+async function install(storeDir, opts) {
+  opts = own(opts);
   const urls = { ...URLS, ...opts.urls };
+  const pin = opts.reshade || RESHADE;
+  const pinned = /^[0-9a-f]{64}$/.test(pin.setupSha256 || '') && /^[0-9a-f]{64}$/.test(pin.dllSha256 || '');
   const net = { hosts: opts.hosts || HOSTS, allowLocalHttp: opts.allowLocalHttp, timeoutMs: 60000 };
   const progress = (phase, done, total, message) => opts.onProgress?.({ phase, done, total, ...(message ? { message } : {}) });
   const tmp = `${storeDir}.partial`;
   fs.rmSync(tmp, { recursive: true, force: true });
   fs.mkdirSync(path.join(tmp, 'dl'), { recursive: true });
   try {
-    // Version de ReShade annoncée sur la page d'accueil de reshade.me.
-    let version = FALLBACK_VERSION;
-    try {
-      const m = (await installer.getText(urls.home, net)).match(/downloads\/ReShade_Setup_(\d+(?:\.\d+)+)\.exe/);
-      if (m) version = m[1];
-    } catch { /* on garde la version connue */ }
+    if (!pinned) throw new Error("Empreinte de ReShade non figée dans BloxPlus : installation des shaders refusée.");
+    const version = pin.version; // figée : jamais lue sur la page d'accueil
 
     // 3 téléchargements, suivis en pourcentage (300 = tout).
     const files = [['setup.exe', urls.setup(version)], ['slim.zip', urls.slim], ['sweetfx.zip', urls.sweetfx]];
@@ -98,12 +115,17 @@ async function install(storeDir, opts = {}) {
       progress('download', (i + 1) * 100, 300);
     }
 
+    if (sha256File(path.join(tmp, 'dl', 'setup.exe')) !== pin.setupSha256) {
+      throw new Error("L'installateur de ReShade téléchargé ne correspond pas à l'empreinte attendue : refusé.");
+    }
+
     progress('extract', 0, 3);
     const dllDir = path.join(tmp, 'dll');
     await installer.extract(path.join(tmp, 'dl', 'setup.exe'), dllDir, ['ReShade64.dll']);
     const dll = path.join(dllDir, 'ReShade64.dll');
     const head = fs.existsSync(dll) ? fs.readFileSync(dll).subarray(0, 2).toString('latin1') : '';
     if (head !== 'MZ' || fs.statSync(dll).size < MIN_DLL_BYTES) throw new Error("ReShade64.dll est introuvable dans l'installateur téléchargé.");
+    if (sha256File(dll) !== pin.dllSha256) throw new Error("ReShade64.dll ne correspond pas à l'empreinte attendue : refusée.");
     progress('extract', 1, 3);
 
     const out = path.join(tmp, 'out');
@@ -118,6 +140,7 @@ async function install(storeDir, opts = {}) {
       }
       progress('extract', sub === 'slim' ? 2 : 3, 3);
     }
+    if (sha256File(dll) !== pin.dllSha256) throw new Error("ReShade64.dll a changé avant la copie : refusée."); // revérifiée juste avant
     fs.copyFileSync(dll, path.join(out, 'dxgi.dll'));
     fs.writeFileSync(path.join(out, 'ReShade.ini'), defaultIni());
     fs.writeFileSync(path.join(out, INFO_FILE), JSON.stringify({ reshadeVersion: version, installedAt: Date.now() }));
@@ -165,23 +188,31 @@ function setIni(text, section, key, value) {
   return lines.join('\r\n');
 }
 
-function apply(versionDir, storeDir, presetsDir, { enabled, preset }) {
+// pin : essais seulement. Seule une DLL conforme à l'empreinte figée est copiée ou laissée active dans Roblox.
+function apply(versionDir, storeDir, presetsDir, { enabled, preset }, pin = RESHADE) {
   const dll = path.join(versionDir, 'dxgi.dll');
   if (!enabled) {
     if (fs.existsSync(dll)) fs.renameSync(dll, dll + '.off');
     return 'off';
   }
-  if (fs.existsSync(dll + '.off') && !fs.existsSync(dll)) fs.renameSync(dll + '.off', dll);
-  if (!fs.existsSync(dll)) {
-    if (!fs.existsSync(path.join(storeDir, 'dxgi.dll'))) return 'missing';
+  if (!verifiedStore(storeDir, pin)) {
+    if (fs.existsSync(dll) && !dllMatches(dll, pin)) fs.renameSync(dll, dll + '.off'); // DLL non vérifiée : mise de côté
+    return 'missing';
+  }
+  if (fs.existsSync(dll + '.off') && !fs.existsSync(dll) && dllMatches(dll + '.off', pin)) fs.renameSync(dll + '.off', dll);
+  if (!dllMatches(dll, pin)) { // absente, ou d'une autre version : on recopie celle du magasin, vérifiée juste avant
     for (const f of RESHADE_FILES) {
       const src = path.join(storeDir, f);
       if (fs.existsSync(src)) fs.copyFileSync(src, path.join(versionDir, f));
     }
     const shaders = path.join(storeDir, SHADER_DIR);
     if (fs.existsSync(shaders) && !fs.existsSync(path.join(versionDir, SHADER_DIR))) copyDir(shaders, path.join(versionDir, SHADER_DIR));
+    if (!dllMatches(dll, pin)) { // changée entre la vérification et la copie : jamais laissée active
+      if (fs.existsSync(dll)) fs.renameSync(dll, dll + '.off');
+      return 'missing';
+    }
   }
-  if (preset) {
+  if (preset && listPresets(presetsDir).some((p) => p.id === preset)) { // identifiant connu seulement (CONTRACTS §5.0)
     const src = path.join(presetsDir, `${preset}.ini`);
     if (fs.existsSync(src)) {
       const target = `BloxPlus-${preset}.ini`;
@@ -207,4 +238,4 @@ function listPresets(presetsDir) {
   return out.sort((a, b) => a.cost - b.cost);
 }
 
-module.exports = { status, install, apply, listPresets, defaultIni, REQUIRED_EFFECTS };
+module.exports = { RESHADE, status, install, apply, listPresets, defaultIni, REQUIRED_EFFECTS };

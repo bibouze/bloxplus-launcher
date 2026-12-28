@@ -1,10 +1,17 @@
 // Requêtes vers les API web publiques de Roblox (faites ici et non dans la page, à cause du CORS).
-const ALLOWED = [/\.roblox\.com$/, /\.rbxcdn\.com$/, /^ipinfo\.io$/];
+const { own } = require('./settings');
+
+const ALLOWED = [/\.roblox\.com$/, /\.rbxcdn\.com$/];
+const IPINFO = /^ipinfo\.io$/; // région du serveur (D19) : appel interne seulement, jamais par le canal api:request
 const cache = new Map();
 
-async function request({ url, method = 'GET', body, ttl = 0 }) {
+/** opts : { url, method, body, ttl } (venus de la page) ; internal : { ipinfo } (processus principal seulement). */
+async function request(opts, internal = {}) {
+  const { url, method = 'GET', body, ttl = 0 } = own(opts);
+  if (method !== 'GET' && method !== 'POST') throw new Error('Méthode non autorisée.');
   const u = new URL(url);
-  if (u.protocol !== 'https:' || !ALLOWED.some((re) => re.test(u.hostname))) {
+  const hosts = internal.ipinfo === true ? [...ALLOWED, IPINFO] : ALLOWED;
+  if (u.protocol !== 'https:' || !hosts.some((re) => re.test(u.hostname))) {
     throw new Error(`Hôte non autorisé : ${u.hostname}`);
   }
   const key = method + url + (body ? JSON.stringify(body) : '');

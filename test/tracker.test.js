@@ -60,6 +60,25 @@ test('readLog : un log créé bien avant la session est ignoré (pas de relectur
   assert.strictEqual(t.current, null);
 });
 
+test('readLog (F2) : une ligne coupée entre deux lectures est relue entière la fois suivante', () => {
+  fs.mkdirSync(logs, { recursive: true });
+  const ligne = "2026-10-24T10:00:05.200Z,5.2,abcd,6 [FLog::GameJoinUtil] ! Joining game '11111111-2222-3333-4444-555555555555' place 920587237 at 128.116.1.2\r\n";
+  const coupe = ligne.indexOf('place 92') + 'place 92'.length; // « place 92 » : sans F2, on lirait le jeu 92
+  fs.writeFileSync(LOG, '2026-10-24T10:00:00.000Z,0,abcd,6 [FLog::Output] start\r\n' + ligne.slice(0, coupe));
+  const t = newTracker();
+  const vus = [];
+  t.on('joined', (e) => vus.push(e.placeId));
+  t.readLog();
+  assert.deepStrictEqual(vus, []);
+  assert.strictEqual(t.current, null);
+  fs.appendFileSync(LOG, ligne.slice(coupe));
+  t.readLog();
+  assert.strictEqual(t.current.placeId, 920587237);
+  assert.strictEqual(t.current.jobId, '11111111-2222-3333-4444-555555555555');
+  t.readLog(); // rien de neuf : pas de seconde arrivée
+  assert.strictEqual(t.current.placeId, 920587237);
+});
+
 test('addTime cumule temps, XP, jour et jeu courant', () => {
   const t = newTracker();
   t.lastSave = Date.now();

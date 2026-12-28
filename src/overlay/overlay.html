@@ -20,19 +20,40 @@
     <span class="dot"></span>
     <div>
       <div class="time" id="time">0:00</div>
-      <div class="sub" id="sub">Session Roblox</div>
+      <div class="sub" id="sub">&nbsp;</div>
     </div>
   </div>
 <script>
+  // Textes : mêmes fichiers que le launcher (src/locales). Langue = réglage `language`, sinon celle du système, sinon l'anglais.
+  const CODES = ['fr', 'en', 'es', 'zh-CN'];
+  let L = {};
+  const t = (key, vars) => (L[key] ?? key).replace(/\{(\w+)\}/g, (m, k) => (vars?.[k] ?? m));
+  const sysLang = () => {
+    for (const l of navigator.languages || [navigator.language]) {
+      const low = String(l).toLowerCase();
+      const hit = CODES.find((c) => c.toLowerCase() === low) || CODES.find((c) => c.slice(0, 2) === low.slice(0, 2));
+      if (hit) return hit;
+    }
+    return 'en';
+  };
+  const ready = (async () => {
+    try {
+      const st = await window.bp.store.get();
+      const code = CODES.includes(st.language) ? st.language : sysLang();
+      L = await (await fetch(`../locales/${code}.json`)).json();
+      document.documentElement.lang = code;
+    } catch { /* sans traduction, les clés s'affichent : l'overlay reste utilisable */ }
+  })();
   const fmt = (s) => {
     s = Math.floor(s);
     const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
     return h ? `${h}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}` : `${m}:${String(sec).padStart(2, '0')}`;
   };
-  window.bp.on('overlay:update', (st) => {
+  window.bp.on('overlay:update', async (st) => {
+    await ready;
     document.getElementById('time').textContent = fmt(st.sessionSeconds);
     const today = Math.round((st.today || 0) / 60);
-    document.getElementById('sub').textContent = (st.current?.name || 'Session Roblox') + ` · ${today} min aujourd'hui`;
+    document.getElementById('sub').textContent = (st.current?.name || t('overlay.session')) + ` · ${t('overlay.today', { n: today })}`;
   });
 </script>
 </body>

@@ -38,3 +38,12 @@ test('set/get avec clés pointées, crée les niveaux manquants et persiste', ()
   assert.strictEqual(fs.existsSync(f + '.tmp'), false);
   assert.strictEqual(new JsonStore(f, {}).get('a.b.c'), 5);
 });
+
+test('défaut de type objet : une valeur d\'un autre type dans le fichier est ignorée (revue Cœur 3.0)', () => {
+  const f = path.join(tmp(), 'x.json');
+  for (const v of [5, 'x', null, true, [1]]) {
+    fs.writeFileSync(f, JSON.stringify({ launch: v, list: v }));
+    const s = new JsonStore(f, { launch: { playMode: 'leger' }, list: [] });
+    assert.deepStrictEqual(s.data.launch, { playMode: 'leger' }, JSON.stringify(v));
+  }
+});

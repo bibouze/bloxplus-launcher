@@ -5,6 +5,61 @@ window.addEventListener('unhandledrejection', (e) => window.__errors.push(String
 
 const Views = {};
 
+// ---------- Langues (CONTRACTS §4.6) ----------
+// Les textes vivent dans src/locales/<code>.json (clés plates ; le préfixe « main. » est réservé au processus principal).
+const LANGS = [
+  { code: 'fr', name: 'Français', tag: 'fr-FR' },
+  { code: 'en', name: 'English', tag: 'en-US' },
+  { code: 'es', name: 'Español', tag: 'es-ES' },
+  { code: 'zh-CN', name: '简体中文', tag: 'zh-CN' },
+];
+const I18n = { code: 'fr', strings: {}, base: {} };
+
+// Langue du système si elle est prise en charge, sinon l'anglais.
+function systemLang() {
+  for (const l of navigator.languages || [navigator.language]) {
+    const low = String(l).toLowerCase();
+    const hit = LANGS.find((x) => x.code.toLowerCase() === low) || LANGS.find((x) => x.code.slice(0, 2) === low.slice(0, 2));
+    if (hit) return hit.code;
+  }
+  return 'en';
+}
+
+// Langue inconnue → celle du système ; fichier illisible → repli sur le français, voire sur les clés brutes :
+// la fenêtre ne reste jamais vide à cause d'une traduction.
+async function loadLocale(code) {
+  if (!LANGS.some((l) => l.code === code)) code = systemLang();
+  const get = async (c) => {
+    const r = await fetch(`../locales/${c}.json`);
+    if (!r.ok) throw new Error(`locales/${c}.json : ${r.status}`);
+    return r.json();
+  };
+  if (!I18n.base.ok) {
+    try { I18n.base = { ...(await get('fr')), ok: true }; } // le français sert de repli pour une clé absente
+    catch (e) { window.__errors.push(`locale fr: ${errMsg(e)}`); }
+  }
+  try {
+    I18n.strings = code === 'fr' ? I18n.base : await get(code);
+  } catch (e) {
+    window.__errors.push(`locale ${code}: ${errMsg(e)}`);
+    I18n.strings = I18n.base;
+    code = 'fr';
+  }
+  I18n.code = code;
+  document.documentElement.lang = code;
+}
+
+// t('clé', { n: 3 }) ; avec n === 1, la variante « clé_one » est utilisée si elle existe.
+function t(key, vars) {
+  let s = I18n.strings[key];
+  if (vars && vars.n === 1 && I18n.strings[`${key}_one`] != null) s = I18n.strings[`${key}_one`];
+  if (s == null) s = I18n.base[key] ?? key;
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m)) : s;
+}
+// Comme t(), mais renvoie `fallback` quand la clé n'existe pas (textes venant du processus principal ou de fichiers de presets).
+const tOr = (key, fallback, vars) => (I18n.base[key] == null ? fallback : t(key, vars));
+const langTag = () => LANGS.find((l) => l.code === I18n.code)?.tag || 'fr-FR';
+
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -59,35 +114,36 @@ function fmtDuration(sec, short = false) {
   sec = Math.max(0, Math.floor(sec || 0));
   const h = Math.floor(sec / 3600);
   const m = Math.floor((sec % 3600) / 60);
-  if (short) return h ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min`;
-  if (h) return `${h} h ${m} min`;
-  if (m) return `${m} min`;
-  return `${sec} s`;
+  if (short) return h ? t('fmt.hm_short', { h, m: String(m).padStart(2, '0') }) : t('fmt.min', { m });
+  if (h) return t('fmt.hm', { h, m });
+  if (m) return t('fmt.min', { m });
+  return t('fmt.sec', { s: sec });
 }
 function fmtClock(sec) {
   sec = Math.floor(sec || 0);
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 }
+// Nombre abrégé dans la langue choisie (1,2 k, 3.4M, 1.2万…).
 function fmtNum(n) {
-  n = Number(n || 0);
-  if (n >= 1e9) return (n / 1e9).toFixed(1).replace('.0', '') + ' Md';
-  if (n >= 1e6) return (n / 1e6).toFixed(1).replace('.0', '') + ' M';
-  if (n >= 1e3) return (n / 1e3).toFixed(1).replace('.0', '') + ' k';
-  return String(n);
+  try {
+    return new Intl.NumberFormat(langTag(), { notation: 'compact', maximumFractionDigits: 1 }).format(Number(n) || 0);
+  } catch {
+    return String(Number(n) || 0);
+  }
 }
 function timeAgo(ts) {
-  if (!ts) return 'jamais';
+  if (!ts) return t('time.never');
   const s = (Date.now() - ts) / 1000;
-  if (s < 90) return "à l'instant";
-  if (s < 3600) return `il y a ${Math.round(s / 60)} min`;
-  if (s < 86400) return `il y a ${Math.round(s / 3600)} h`;
-  return `il y a ${Math.round(s / 86400)} j`;
+  if (s < 90) return t('time.now');
+  if (s < 3600) return t('time.min_ago', { n: Math.round(s / 60) });
+  if (s < 86400) return t('time.h_ago', { n: Math.round(s / 3600) });
+  return t('time.d_ago', { n: Math.round(s / 86400) });
 }
 function fmtBytes(b) {
-  if (b >= 1024 ** 3) return (b / 1024 ** 3).toFixed(1) + ' Go';
-  if (b >= 1024 ** 2) return (b / 1024 ** 2).toFixed(0) + ' Mo';
-  return Math.round(b / 1024) + ' Ko';
+  if (b >= 1024 ** 3) return (b / 1024 ** 3).toFixed(1) + t('fmt.gb');
+  if (b >= 1024 ** 2) return (b / 1024 ** 2).toFixed(0) + t('fmt.mb');
+  return Math.round(b / 1024) + t('fmt.kb');
 }
 
 function toast(msg, type = '') {
@@ -100,20 +156,26 @@ function toast(msg, type = '') {
 }
 
 // Exécute une action asynchrone avec un bouton en état de chargement et un toast en cas d'erreur.
+// Texte lisible d'une erreur, même quand on a rejeté autre chose qu'une Error (chaîne, objet, undefined).
+function errMsg(e) {
+  const m = e instanceof Error ? e.message : typeof e === 'string' ? e : (e?.message ?? String(e ?? ''));
+  return String(m).replace(/^Error invoking remote method '[^']+': (Error: )?/, '') || t('common.unknown_error');
+}
+
 async function busy(btn, fn) {
   const html = btn?.innerHTML;
   if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; }
   try {
     return await fn();
   } catch (e) {
-    toast(e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ''), 'bad');
+    toast(errMsg(e), 'bad');
   } finally {
     if (btn) { btn.disabled = false; btn.innerHTML = html; }
   }
 }
 
-function toggleHtml(id, checked) {
-  return `<label class="toggle"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}><span></span></label>`;
+function toggleHtml(id, checked, label = '') {
+  return `<label class="toggle"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''} ${label ? `aria-label="${esc(label)}"` : ''}><span></span></label>`;
 }
 
 function emptyHtml(ic, text) {
@@ -176,34 +238,34 @@ const Rbx = {
 };
 
 const PRESENCE = {
-  0: { cls: '', label: 'Hors ligne' },
-  1: { cls: 'online', label: 'En ligne' },
-  2: { cls: 'ingame', label: 'En jeu' },
-  3: { cls: 'studio', label: 'Dans Studio' },
-  4: { cls: '', label: 'Invisible' },
+  0: { cls: '', key: 'presence.offline' },
+  1: { cls: 'online', key: 'presence.online' },
+  2: { cls: 'ingame', key: 'presence.ingame' },
+  3: { cls: 'studio', key: 'presence.studio' },
+  4: { cls: '', key: 'presence.invisible' },
 };
 
 function presenceLine(p) {
-  if (!p) return '<span class="muted">Statut inconnu</span>';
+  if (!p) return `<span class="muted">${t('presence.unknown')}</span>`;
   const info = PRESENCE[p.userPresenceType] || PRESENCE[0];
-  if (p.userPresenceType === 2) return `<span class="badge game">${esc(p.lastLocation || 'En jeu')}</span>`;
+  if (p.userPresenceType === 2) return `<span class="badge game">${esc(p.lastLocation || t('presence.ingame'))}</span>`;
   if (p.userPresenceType === 3) return `<span class="badge warn">Studio${p.lastLocation && p.lastLocation !== 'Studio' ? ' · ' + esc(p.lastLocation) : ''}</span>`;
-  if (p.userPresenceType === 1) return '<span class="badge ok">En ligne</span>';
-  return `<span class="muted">${info.label}</span>`;
+  if (p.userPresenceType === 1) return `<span class="badge ok">${t('presence.online')}</span>`;
+  return `<span class="muted">${t(info.key)}</span>`;
 }
 
 function launchPlace(placeId, jobId) {
   let uri = `roblox://experiences/start?placeId=${encodeURIComponent(placeId)}`;
   if (jobId) uri += `&gameInstanceId=${encodeURIComponent(jobId)}`;
   return bp.roblox.launch(uri).then((r) => {
-    toast(`Lancement de Roblox (${r.version})…`, 'ok');
+    toast(t('core.launching', { version: r.version }), 'ok');
     (r.warnings || []).forEach((w) => toast(w, 'warn'));
   });
 }
 
 function gameCardHtml(g, iconUrl, extra = '') {
   return `
-    <div class="game-card" data-universe="${g.universeId || g.id}" data-place="${g.rootPlaceId || ''}">
+    <div class="game-card" role="button" tabindex="0" aria-label="${esc(g.name)}" data-universe="${esc(g.universeId || g.id)}" data-place="${esc(g.rootPlaceId || '')}">
       <div class="thumb">${iconUrl ? `<img src="${esc(iconUrl)}" loading="lazy" alt="">` : ''}${extra}</div>
       <div class="info">
         <div class="name ellipsis" title="${esc(g.name)}">${esc(g.name)}</div>
@@ -215,13 +277,40 @@ function gameCardHtml(g, iconUrl, extra = '') {
     </div>`;
 }
 
+const Modal = { close: null };
+// Éléments non-boutons rendus cliquables (role="button", ex. cartes de jeu) : Entrée et Espace les activent.
+document.addEventListener('keydown', (e) => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('[role="button"]')) { e.preventDefault(); e.target.click(); }
+});
+
 function modal(html, { onClose } = {}) {
   const root = $('#modal-root');
-  root.innerHTML = `<div class="modal-back"><div class="modal">${html}</div></div>`;
+  Modal.close?.(); // une seule fenêtre à la fois : l'écouteur clavier de la précédente est retiré
+  const opener = document.activeElement;
+  root.innerHTML = `<div class="modal-back"><div class="modal" role="dialog" aria-modal="true" tabindex="-1">${html}</div></div>`;
   const back = $('.modal-back', root);
-  const close = () => { root.innerHTML = ''; onClose?.(); document.removeEventListener('keydown', esc_); };
-  const esc_ = (e) => { if (e.key === 'Escape') close(); };
-  document.addEventListener('keydown', esc_);
+  const box = $('.modal', root);
+  const close = () => {
+    if (Modal.close !== close) return;
+    Modal.close = null;
+    root.innerHTML = '';
+    document.removeEventListener('keydown', onKey);
+    onClose?.();
+    opener?.focus?.();
+  };
+  // Échap ferme ; Tab reste dans la fenêtre (accessibilité M10).
+  const onKey = (e) => {
+    if (e.key === 'Escape') return close();
+    if (e.key !== 'Tab') return;
+    const f = [...box.querySelectorAll('button:not(:disabled), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')];
+    if (!f.length) { e.preventDefault(); return; }
+    const [first, last] = [f[0], f[f.length - 1]];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  };
+  document.addEventListener('keydown', onKey);
   back.addEventListener('click', (e) => { if (e.target === back || e.target.closest('[data-close]')) close(); });
-  return { el: $('.modal', root), close };
+  Modal.close = close;
+  box.focus();
+  return { el: box, close };
 }

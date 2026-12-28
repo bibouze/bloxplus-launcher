@@ -1,9 +1,9 @@
-// Génère assets/icon.png (256x256) : carré arrondi incliné en dégradé violet -> cyan.
+// Génère assets/icon.png (512x512) : carré arrondi incliné en dégradé violet -> cyan.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const S = 256;
+const S = 512;
 const px = Buffer.alloc(S * S * 4);
 const a = (12 * Math.PI) / 180;
 const c1 = [124, 92, 255], c2 = [34, 211, 238];

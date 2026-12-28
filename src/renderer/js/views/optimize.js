@@ -11,48 +11,48 @@ Views.optimize = {
     el.innerHTML = `
       <div class="view-head">
         <div>
-          <h1>Optimisation</h1>
-          <p>BloxPlus analyse ton PC et choisit les meilleurs réglages. Tu peux aussi comparer les 4 niveaux, de la fluidité maximale à la beauté maximale.</p>
+          <h1>${t('nav.optimize')}</h1>
+          <p>${t('opt.intro')}</p>
         </div>
-        <div class="actions"><button class="btn primary lg" id="auto">${icon('wand')} Optimisation automatique</button></div>
+        <div class="actions"><button class="btn primary lg" id="auto">${icon('wand')} ${t('opt.auto')}</button></div>
       </div>
 
       <div class="card">
-        <div class="card-title"><h2>${icon('cpu')} Mon PC</h2><button class="btn sm" id="scan">${icon('refresh')} ${hw ? 'Analyser à nouveau' : 'Analyser mon PC'}</button></div>
+        <div class="card-title"><h2>${icon('cpu')} ${t('opt.my_pc')}</h2><button class="btn sm" id="scan">${icon('refresh')} ${hw ? t('opt.rescan') : t('opt.scan')}</button></div>
         <div id="hw"></div>
       </div>
 
-      <div class="section-title">Niveaux d'optimisation</div>
+      <div class="section-title">${t('opt.levels')}</div>
       <div class="grid grid-4" id="presets"></div>
 
       <div class="card mt">
-        <div class="card-title"><h2>${icon('layers')} Comparatif détaillé</h2><p>Ce que chaque niveau change dans Roblox</p></div>
+        <div class="card-title"><h2>${icon('layers')} ${t('opt.compare')}</h2><p>${t('opt.compare_sub')}</p></div>
         <div id="compare"></div>
       </div>
 
       <div class="grid grid-2 mt">
         <div class="card">
-          <div class="card-title"><h2>${icon('monitor')} Réglages Windows</h2></div>
-          <div class="setting"><div class="label"><b>Carte graphique haute performance</b><span>Force Windows à utiliser le GPU dédié pour Roblox (utile sur les portables).</span></div>${toggleHtml('tw-gpu', tweaks.gpu)}</div>
-          <div class="setting"><div class="label"><b>Désactiver les optimisations plein écran</b><span>Peut réduire la latence et les saccades sur certains PC.</span></div>${toggleHtml('tw-fso', tweaks.fso)}</div>
+          <div class="card-title"><h2>${icon('monitor')} ${t('opt.windows')}</h2></div>
+          <div class="setting"><div class="label"><b>${t('opt.gpu')}</b><span>${t('opt.gpu_hint')}</span></div>${toggleHtml('tw-gpu', tweaks.gpu, t('opt.gpu'))}</div>
+          <div class="setting"><div class="label"><b>${t('opt.fso')}</b><span>${t('opt.fso_hint')}</span></div>${toggleHtml('tw-fso', tweaks.fso, t('opt.fso'))}</div>
         </div>
         <div class="card">
-          <div class="card-title"><h2>${icon('broom')} Nettoyage & état actuel</h2></div>
-          <p class="hint">Supprime les fichiers temporaires, les téléchargements et les logs de plus de 7 jours de Roblox. Tes réglages et ta connexion ne sont pas touchés.</p>
-          <button class="btn mt" id="clean">${icon('broom')} Nettoyer le cache Roblox</button>
-          <div class="section-title" style="margin-top:20px">Réglages Roblox actuels</div>
+          <div class="card-title"><h2>${icon('broom')} ${t('opt.clean_title')}</h2></div>
+          <p class="hint">${t('opt.clean_hint')}</p>
+          <button class="btn mt" id="clean">${icon('broom')} ${t('opt.clean')}</button>
+          <div class="section-title" style="margin-top:20px">${t('opt.current')}</div>
           ${game ? `<dl class="hw-list">
-            <dt>Qualité graphique</dt><dd>${game.SavedQualityLevel ? `${game.SavedQualityLevel} / 10` : 'Automatique'}</dd>
-            <dt>Niveau de rendu</dt><dd>${game.GraphicsQualityLevel ?? '?'} / 21</dd>
-            <dt>Limite d'images/s</dt><dd>${game.FramerateCap ? `${game.FramerateCap} FPS` : 'Par défaut'}</dd>
-            <dt>Plein écran</dt><dd>${game.Fullscreen ? 'Oui' : 'Non'}</dd>
-          </dl>` : '<span class="muted small">Réglages Roblox introuvables (lance Roblox une première fois).</span>'}
+            <dt>${t('opt.quality')}</dt><dd>${game.SavedQualityLevel ? `${game.SavedQualityLevel} / 10` : t('opt.auto_value')}</dd>
+            <dt>${t('opt.render_level')}</dt><dd>${game.GraphicsQualityLevel ?? '?'} / 21</dd>
+            <dt>${t('opt.fps_cap')}</dt><dd>${game.FramerateCap ? `${game.FramerateCap} FPS` : t('opt.default')}</dd>
+            <dt>${t('opt.fullscreen')}</dt><dd>${game.Fullscreen ? t('common.yes') : t('common.no')}</dd>
+          </dl>` : `<span class="muted small">${t('opt.no_settings')}</span>`}
         </div>
       </div>
 
       <details class="card mt advanced" id="adv">
-        <summary><h2>${icon('flag')} Réglages avancés <span class="muted small">FastFlags</span></h2></summary>
-        <p class="hint">Pour les joueurs qui veulent aller plus loin : réglages lisibles, liste complète des FastFlags, import et export JSON.</p>
+        <summary><h2>${icon('flag')} ${t('opt.advanced')} <span class="muted small">FastFlags</span></h2></summary>
+        <p class="hint">${t('opt.advanced_hint')}</p>
         <div id="adv-body" class="mt"></div>
       </details>`;
 
@@ -65,20 +65,20 @@ Views.optimize = {
       const h = App.store.hardware || await this.scan(el);
       await this.apply(el, h.recommended);
     }));
-    el.querySelector('#tw-gpu').addEventListener('change', (e) => busy(null, async () => { await bp.optimizer.setTweak('gpu', e.target.checked); toast('Préférence GPU mise à jour', 'ok'); }));
-    el.querySelector('#tw-fso').addEventListener('change', (e) => busy(null, async () => { await bp.optimizer.setTweak('fso', e.target.checked); toast('Réglage plein écran mis à jour', 'ok'); }));
+    el.querySelector('#tw-gpu').addEventListener('change', (e) => busy(null, async () => { await bp.optimizer.setTweak('gpu', e.target.checked); toast(t('opt.gpu_updated'), 'ok'); }));
+    el.querySelector('#tw-fso').addEventListener('change', (e) => busy(null, async () => { await bp.optimizer.setTweak('fso', e.target.checked); toast(t('opt.fso_updated'), 'ok'); }));
     // L'éditeur de FastFlags n'est construit qu'à la première ouverture de la section.
     el.querySelector('#adv').addEventListener('toggle', (e) => {
       if (!e.target.open || e.target.dataset.ready) return;
       e.target.dataset.ready = '1';
       FFlagsEditor.mount(el.querySelector('#adv-body')).catch((err) => {
         e.target.dataset.ready = '';
-        el.querySelector('#adv-body').innerHTML = `<div class="notice bad">${icon('alert')}<div>Erreur : ${esc(err.message)}</div></div>`;
+        el.querySelector('#adv-body').innerHTML = `<div class="notice bad">${icon('alert')}<div>${esc(t('common.error', { message: err.message }))}</div></div>`;
       });
     });
     el.querySelector('#clean').addEventListener('click', (e) => busy(e.currentTarget, async () => {
       const freed = await bp.optimizer.clean();
-      toast(`Nettoyage terminé : ${fmtBytes(freed)} libérés`, 'ok');
+      toast(t('opt.cleaned', { size: fmtBytes(freed) }), 'ok');
     }));
 
     if (!hw) this.scan(el).catch(() => {});
@@ -98,7 +98,7 @@ Views.optimize = {
   drawHardware(el, hw) {
     const box = el.querySelector('#hw');
     if (!hw) { box.innerHTML = '<div class="skeleton" style="height:150px"></div>'; return; }
-    const labels = { performance: 'PC modeste', balanced: 'PC correct', quality: 'Bon PC de jeu', ultra: 'PC puissant' };
+    const labels = { performance: t('opt.cat_performance'), balanced: t('opt.cat_balanced'), quality: t('opt.cat_quality'), ultra: t('opt.cat_ultra') };
     const circ = 2 * Math.PI * 62;
     box.innerHTML = `
       <div class="row" style="gap:32px;align-items:center">
@@ -108,18 +108,18 @@ Views.optimize = {
             <circle class="track" cx="75" cy="75" r="62"/>
             <circle class="val" cx="75" cy="75" r="62" stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - hw.score / 100)}"/>
           </svg>
-          <div class="center"><div><b>${hw.score}</b><span>score / 100</span></div></div>
+          <div class="center"><div><b>${hw.score}</b><span>${t('opt.score')}</span></div></div>
         </div>
         <dl class="hw-list" style="flex:1">
-          <dt>${icon('cpu')} Processeur</dt><dd>${esc(hw.cpu)} <span class="muted">· ${hw.cores} cœurs / ${hw.threads} threads</span></dd>
-          <dt>${icon('monitor')} Carte graphique</dt><dd>${esc(hw.gpu.name)} ${hw.gpu.vram ? `<span class="muted">· ${fmtBytes(hw.gpu.vram)}</span>` : ''}</dd>
-          <dt>${icon('memory')} Mémoire</dt><dd>${fmtBytes(hw.ram)}</dd>
-          <dt>${icon('window')} Écran</dt><dd>${hw.gpu.width ? `${hw.gpu.width}×${hw.gpu.height} · ` : ''}${hw.gpu.refresh || '?'} Hz</dd>
+          <dt>${icon('cpu')} ${t('opt.cpu')}</dt><dd>${esc(hw.cpu)} <span class="muted">· ${t('opt.cores', { cores: hw.cores, threads: hw.threads })}</span></dd>
+          <dt>${icon('monitor')} ${t('opt.gpu_name')}</dt><dd>${esc(hw.gpu.name)} ${hw.gpu.vram ? `<span class="muted">· ${fmtBytes(hw.gpu.vram)}</span>` : ''}</dd>
+          <dt>${icon('memory')} ${t('opt.memory')}</dt><dd>${fmtBytes(hw.ram)}</dd>
+          <dt>${icon('window')} ${t('opt.screen')}</dt><dd>${hw.gpu.width ? `${hw.gpu.width}×${hw.gpu.height} · ` : ''}${hw.gpu.refresh || '?'} Hz</dd>
         </dl>
         <div style="text-align:center;min-width:190px">
-          <div class="muted small">Catégorie</div>
+          <div class="muted small">${t('opt.category')}</div>
           <div style="font:650 20px var(--font-display);margin:4px 0 10px">${labels[hw.recommended]}</div>
-          <span class="badge accent">Recommandé : ${esc(this.presets[hw.recommended].name)}</span>
+          <span class="badge accent">${t('opt.recommended_is', { name: esc(t(`preset.${hw.recommended}`)) })}</span>
         </div>
       </div>`;
   },
@@ -132,35 +132,35 @@ Views.optimize = {
       return `
         <div class="card preset-card ${current === id ? 'current' : ''}">
           <div class="tags">
-            ${hw?.recommended === id ? '<span class="badge accent">Recommandé</span>' : ''}
-            ${current === id ? '<span class="badge ok">Actif</span>' : ''}
+            ${hw?.recommended === id ? `<span class="badge accent">${t('opt.recommended')}</span>` : ''}
+            ${current === id ? `<span class="badge ok">${t('opt.active')}</span>` : ''}
           </div>
           <div class="icon-wrap">${icon(PRESET_ICONS[id])}</div>
-          <h3>${esc(p.name)}</h3>
-          <p>${esc(p.desc)}</p>
-          <div class="meter"><span>Beauté</span>${dots(p.beauty, 'beauty')}<span>Fluidité</span>${dots(p.fluidity, 'fluid')}</div>
-          <button class="btn ${current === id ? 'ok' : ''}" data-apply="${id}">${current === id ? 'Appliqué' : 'Appliquer'}</button>
+          <h3>${esc(t(`preset.${id}`))}</h3>
+          <p>${esc(t(`preset.${id}_desc`))}</p>
+          <div class="meter"><span>${t('opt.beauty')}</span>${dots(p.beauty, 'beauty')}<span>${t('opt.fluidity')}</span>${dots(p.fluidity, 'fluid')}</div>
+          <button class="btn ${current === id ? 'ok' : ''}" data-apply="${id}">${current === id ? t('opt.applied') : t('opt.apply')}</button>
         </div>`;
     }).join('');
     el.querySelectorAll('[data-apply]').forEach((b) => b.addEventListener('click', () => busy(b, () => this.apply(el, b.dataset.apply))));
   },
 
   drawCompare(el) {
-    const msaa = (v) => (v === '0' ? 'Désactivé' : `${v}x`);
-    const tex = (v) => ['Très basse', 'Basse', 'Moyenne', 'Haute'][Number(v)] || 'Auto';
+    const msaa = (v) => (v === '0' ? t('opt.off') : `${v}x`);
+    const tex = (v) => [t('opt.tex_vlow'), t('opt.tex_low'), t('opt.tex_mid'), t('opt.tex_high')][Number(v)] || t('ff.auto');
     const rows = [
-      ['Qualité graphique', (p) => `${p.settings.SavedQualityLevel} / 10`],
-      ['Niveau de rendu', (p) => `${p.flags.DFIntDebugFRMQualityLevelOverride} / 21`],
-      ['Anticrénelage', (p) => msaa(p.flags.FIntDebugForceMSAASamples)],
-      ['Textures', (p) => tex(p.flags.DFIntTextureQualityOverride)],
-      ["Distance de l'herbe", (p) => (p.flags.FIntFRMMaxGrassDistance === '0' ? 'Pas d\'herbe' : `${p.flags.FIntFRMMaxGrassDistance} studs`)],
-      ['Détail des maillages', (p) => (p.flags.DFIntCSGLevelOfDetailSwitchingDistance === '0' ? 'Minimum' : p.flags.DFIntCSGLevelOfDetailSwitchingDistance ? 'Maximum' : 'Par défaut')],
-      ['Ciel', (p) => (p.flags.FFlagDebugSkyGray === 'True' ? 'Gris (léger)' : 'Normal')],
-      ['Limite FPS', (p, id) => (id === 'performance' ? '240+ FPS' : id === 'ultra' ? 'Fréquence écran (max 144)' : 'Fréquence de l\'écran')],
+      [t('opt.quality'), (p) => `${p.settings.SavedQualityLevel} / 10`],
+      [t('opt.render_level'), (p) => `${p.flags.DFIntDebugFRMQualityLevelOverride} / 21`],
+      [t('opt.aa'), (p) => msaa(p.flags.FIntDebugForceMSAASamples)],
+      [t('opt.textures'), (p) => tex(p.flags.DFIntTextureQualityOverride)],
+      [t('opt.grass'), (p) => (p.flags.FIntFRMMaxGrassDistance === '0' ? t('opt.no_grass') : t('opt.studs', { n: p.flags.FIntFRMMaxGrassDistance }))],
+      [t('opt.mesh'), (p) => (p.flags.DFIntCSGLevelOfDetailSwitchingDistance === '0' ? t('opt.min') : p.flags.DFIntCSGLevelOfDetailSwitchingDistance ? t('opt.max') : t('opt.default'))],
+      [t('opt.sky'), (p) => (p.flags.FFlagDebugSkyGray === 'True' ? t('opt.sky_gray') : t('opt.normal'))],
+      [t('opt.fps_limit'), (p, id) => (id === 'performance' ? t('opt.fps_plus', { n: 240 }) : id === 'ultra' ? t('opt.fps_ultra') : t('opt.fps_screen'))],
     ];
     el.querySelector('#compare').innerHTML = `
       <table class="table">
-        <thead><tr><th></th>${PRESET_ORDER.map((id) => `<th>${esc(this.presets[id].name)}</th>`).join('')}</tr></thead>
+        <thead><tr><th></th>${PRESET_ORDER.map((id) => `<th>${esc(t(`preset.${id}`))}</th>`).join('')}</tr></thead>
         <tbody>${rows.map(([label, fn]) => `<tr><td class="muted">${label}</td>${PRESET_ORDER.map((id) => `<td>${fn(this.presets[id], id)}</td>`).join('')}</tr>`).join('')}</tbody>
       </table>`;
   },
@@ -169,7 +169,7 @@ Views.optimize = {
     const r = await bp.optimizer.apply(id);
     App.store = await bp.store.get();
     if (App.current === 'optimize') this.drawPresets(el, App.store.hardware);
-    toast(`Niveau « ${this.presets[id].name} » appliqué`, 'ok');
-    if (r.running) toast('Roblox est ouvert : la qualité graphique et la limite FPS seront appliquées après sa fermeture (relance l’optimisation).', 'warn');
+    toast(t('opt.level_applied', { name: t(`preset.${id}`) }), 'ok');
+    if (r.running) toast(t('opt.running_warn'), 'warn');
   },
 };

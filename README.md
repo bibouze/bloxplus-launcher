@@ -30,6 +30,30 @@ Un launcher Roblox pour Windows, plus beau et plus léger que celui d'origine, a
 
 Installateur et version portable : [dernière release](https://github.com/bibouze/bloxplus-launcher/releases/latest). Les bêtas (par exemple 1.1.0-beta.1) sont dans [Releases](https://github.com/bibouze/bloxplus-launcher/releases), marquées « Pre-release ».
 
+## Compatibilité
+
+| Plateforme | Comment Roblox est installé | Statut | Limites |
+| --- | --- | --- | --- |
+| Windows 11 | BloxPlus installe et met à jour Roblox | vérifié ici | Aucune connue |
+| Windows 10 | BloxPlus installe et met à jour Roblox | non vérifié | Comme Windows 11 |
+| macOS | Client officiel, installé par le joueur | non vérifié | Pas de gardien, ni ReShade, ni registre. Le DMG n'est pas signé : ouvre-le avec clic droit › Ouvrir |
+| Linux | Lancement par Sober (non officiel) | non vérifié | Pas de gardien, ni ReShade, ni registre |
+| ChromeOS | Roblox par le Play Store seulement | non vérifié | BloxPlus ne s'y lance pas |
+
+Le gardien, ReShade et le registre (`roblox://`) ne fonctionnent que sous Windows.
+
+### English
+
+| Platform | How Roblox is installed | Status | Limits |
+| --- | --- | --- | --- |
+| Windows 11 | BloxPlus installs and updates Roblox | verified here | None known |
+| Windows 10 | BloxPlus installs and updates Roblox | not verified | Same as Windows 11 |
+| macOS | Official client, installed by the player | not verified | No guard, ReShade or registry. The DMG is not signed: right-click › Open it |
+| Linux | Launched through Sober (unofficial) | not verified | No guard, ReShade or registry |
+| ChromeOS | Roblox from the Play Store only | not verified | BloxPlus does not launch there |
+
+The guard, ReShade and the registry (`roblox://`) only work on Windows.
+
 ## Installation depuis les sources
 
 Il faut [Node.js](https://nodejs.org) 20 ou plus récent.

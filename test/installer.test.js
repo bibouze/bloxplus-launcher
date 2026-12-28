@@ -35,6 +35,8 @@ test('parseManifest : manifeste vide ou sans paquet complet → liste vide', () 
 
 // ---------- Faux CDN ----------
 
+// tar.exe de Windows : ces tests sont sautés ailleurs (CI sur 3 OS).
+const WIN = { skip: process.platform !== 'win32' && 'tar.exe de Windows requis' };
 function zipWithPlayer() {
   const src = tmp();
   fs.writeFileSync(path.join(src, 'RobloxPlayerBeta.exe'), 'MZ-faux');
@@ -64,7 +66,7 @@ test('install : refuse un CDN hors liste (HTTPS inconnu) sans rien laisser', asy
   assert.deepStrictEqual(fs.readdirSync(versionsDir), []);
 });
 
-test('install : refuse HTTP en clair sans l\'option de test, même vers localhost', async () => {
+test('install : refuse HTTP en clair sans l\'option de test, même vers localhost', WIN, async () => {
   const zip = zipWithPlayer();
   const cdn = await fauxCdn({ [`/${VERSION}-rbxPkgManifest.txt`]: manifestFor(zip) });
   try {
@@ -75,7 +77,7 @@ test('install : refuse HTTP en clair sans l\'option de test, même vers localhos
   } finally { await cdn.close(); }
 });
 
-test('install : succès (MD5 bon) → dossier de version, AppSettings.xml, pas de .partial', async () => {
+test('install : succès (MD5 bon) → dossier de version, AppSettings.xml, pas de .partial', WIN, async () => {
   const zip = zipWithPlayer();
   const cdn = await fauxCdn({
     [`/${VERSION}-rbxPkgManifest.txt`]: manifestFor(zip),
@@ -94,7 +96,7 @@ test('install : succès (MD5 bon) → dossier de version, AppSettings.xml, pas d
   } finally { await cdn.close(); }
 });
 
-test('install : MD5 faux → échec propre, aucun .partial ni version créée', async () => {
+test('install : MD5 faux → échec propre, aucun .partial ni version créée', WIN, async () => {
   const zip = zipWithPlayer();
   const cdn = await fauxCdn({
     [`/${VERSION}-rbxPkgManifest.txt`]: manifestFor(zip, 'f'.repeat(32)),

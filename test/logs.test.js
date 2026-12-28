@@ -37,8 +37,16 @@ test('parseLog : log sans horodatage ni jeu → rien d\'inventé', () => {
   assert.deepStrictEqual(p, { start: null, end: null, segments: [] });
 });
 
-test('secondsByDay : une session à cheval sur minuit UTC est coupée en deux jours', () => {
-  const d = logs.secondsByDay(ms('2026-10-24T23:50:00Z'), ms('2026-10-25T00:20:00Z'));
+// Heures locales (le jour de playtime.byDay est le jour LOCAL, CONTRACTS §5.0) : le test vaut dans tout fuseau.
+const loc = (j, h, m) => new Date(2026, 9, j, h, m).getTime();
+
+test('localDay : jour local, pas le jour UTC', () => {
+  assert.strictEqual(logs.localDay(loc(24, 23, 59)), '2026-10-24');
+  assert.strictEqual(logs.localDay(loc(25, 0, 1)), '2026-10-25');
+});
+
+test('secondsByDay : une session à cheval sur minuit local est coupée en deux jours', () => {
+  const d = logs.secondsByDay(loc(24, 23, 50), loc(25, 0, 20));
   assert.deepStrictEqual(d, { '2026-10-24': 600, '2026-10-25': 1200 });
 });
 
@@ -49,9 +57,9 @@ test('mergeIntervals : deux instances qui se chevauchent comptent une fois', () 
   );
 });
 
-test('applySessions : minuit UTC → secondes réparties par jour, total = somme', () => {
+test('applySessions : minuit local → secondes réparties par jour, total = somme', () => {
   const pt = newPlaytime();
-  const s = [{ name: 'a', segments: [{ placeId: 1, universeId: 9, start: ms('2026-10-24T23:50:00Z'), end: ms('2026-10-25T00:20:00Z') }], start: ms('2026-10-24T23:50:00Z'), end: ms('2026-10-25T00:20:00Z') }];
+  const s = [{ name: 'a', segments: [{ placeId: 1, universeId: 9, start: loc(24, 23, 50), end: loc(25, 0, 20) }], start: loc(24, 23, 50), end: loc(25, 0, 20) }];
   const r = logs.applySessions(pt, s);
   assert.deepStrictEqual(pt.byDay, { '2026-10-24': 600, '2026-10-25': 1200 });
   assert.strictEqual(pt.totalSeconds, 1800);

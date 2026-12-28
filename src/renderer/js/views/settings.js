@@ -9,94 +9,102 @@ Views.settings = {
     const mode = s.launch.playMode ?? (s.launch.hideDuringPlay === false || s.launch.minimizeOnLaunch === false ? 'complet' : 'leger');
 
     el.innerHTML = `
-      <div class="view-head"><div><h1>Paramètres</h1><p>Ton profil, le lancement de Roblox, le suivi du temps de jeu et l'apparence du launcher.</p></div></div>
+      <div class="view-head"><div><h1>${t('nav.settings')}</h1><p>${t('set.intro')}</p></div></div>
 
       <div class="grid grid-2">
         <div class="card">
-          <div class="card-title"><h2>${icon('users')} Profil Roblox</h2></div>
-          <p class="hint">Ton pseudo public sert à afficher ta liste d'amis. Aucun mot de passe ni cookie n'est demandé ou enregistré.</p>
+          <div class="card-title"><h2>${icon('users')} ${t('set.profile')}</h2></div>
+          <p class="hint">${t('set.profile_hint')}</p>
           <div class="row mt">
-            <input class="input" id="uname" value="${esc(s.profile.username || '')}" placeholder="Pseudo Roblox" style="flex:1">
-            <button class="btn primary" id="save-u">Enregistrer</button>
-            ${s.profile.userId ? '<button class="btn ghost" id="clear-u">Retirer</button>' : ''}
+            <input class="input" id="uname" value="${esc(s.profile.username || '')}" placeholder="${esc(t('friends.username_ph'))}" style="flex:1">
+            <button class="btn primary" id="save-u">${t('set.save')}</button>
+            ${s.profile.userId ? `<button class="btn ghost" id="clear-u">${t('set.remove')}</button>` : ''}
           </div>
         </div>
 
         <div class="card">
-          <div class="card-title"><h2>${icon('palette')} Apparence</h2></div>
-          <p class="hint">Couleur principale du launcher.</p>
-          <div class="accent-swatches mt">${ACCENTS.map((c) => `<button data-accent="${c}" class="${c === s.accent ? 'on' : ''}" style="background:${c}" title="${c}"></button>`).join('')}</div>
+          <div class="card-title"><h2>${icon('palette')} ${t('set.appearance')}</h2></div>
+          <p class="hint">${t('set.accent')}</p>
+          <div class="accent-swatches mt">${ACCENTS.map((c) => `<button data-accent="${c}" class="${c === s.accent ? 'on' : ''}" style="background:${c}" title="${c}" aria-label="${c}"></button>`).join('')}</div>
+          <div class="setting" style="margin-top:14px">
+            <div class="label"><b>${t('set.language')}</b><span>${t('set.language_hint')}</span></div>
+            <select class="select" id="lang" aria-label="${esc(t('set.language'))}">${LANGS.map((l) => `<option value="${l.code}" ${l.code === I18n.code ? 'selected' : ''}>${l.name}</option>`).join('')}</select>
+          </div>
+          <div class="setting">
+            <div class="label"><b>${t('set.theme')}</b><span>${t('set.theme_hint')}</span></div>
+            <select class="select" id="theme" aria-label="${esc(t('set.theme'))}">${['system', 'dark', 'light'].map((v) => `<option value="${v}" ${v === (s.appearance?.theme || 'system') ? 'selected' : ''}>${t(`set.theme_${v}`)}</option>`).join('')}</select>
+          </div>
         </div>
       </div>
 
       <div class="grid grid-2 mt">
         <div class="card">
-          <div class="card-title"><h2>${icon('window')} Lancement</h2></div>
-          ${this.setting('multi', 'Multi-instance', 'Ouvre plusieurs fenêtres Roblox en même temps (plusieurs comptes ou serveurs).', s.launch.multiInstance)}
-          ${this.setting('mods', 'Appliquer mes mods', 'Copie le contenu de ton dossier de mods dans Roblox à chaque lancement.', s.launch.applyMods)}
+          <div class="card-title"><h2>${icon('window')} ${t('set.launch')}</h2></div>
+          ${this.setting('multi', t('home.multi'), t('set.multi_hint'), s.launch.multiInstance)}
+          ${this.setting('mods', t('set.mods_apply'), t('set.mods_apply_hint'), s.launch.applyMods)}
           <div class="setting" style="display:block">
-            <div class="label"><b>Mode de jeu</b><span>Ce que fait BloxPlus pendant que tu joues.</span></div>
+            <div class="label"><b>${t('set.play_mode')}</b><span>${t('set.play_mode_hint')}</span></div>
             <div class="row mt" id="play-mode">
-              <span class="chip ${mode === 'leger' ? 'on' : ''}" data-mode="leger">Léger (recommandé)</span>
-              <span class="chip ${mode === 'complet' ? 'on' : ''}" data-mode="complet">Complet</span>
+              <button type="button" class="chip ${mode === 'leger' ? 'on' : ''}" data-mode="leger">${t('set.mode_light')}</button>
+              <button type="button" class="chip ${mode === 'complet' ? 'on' : ''}" data-mode="complet">${t('set.mode_full')}</button>
             </div>
             <p class="hint mt" id="play-mode-hint"></p>
           </div>
-          ${this.setting('prio', 'Priorité haute au lancement', 'Donne la priorité au processeur pour Roblox quand il démarre depuis BloxPlus.', s.launch.highPriority)}
+          ${this.setting('prio', t('set.prio'), t('set.prio_hint'), s.launch.highPriority)}
         </div>
         <div class="card">
-          <div class="card-title"><h2>${icon('bell')} Suivi & notifications</h2></div>
-          <div class="notice warn" id="track-hint" hidden>${icon('info')}<div>Inactifs en mode de jeu Léger : l'overlay et les notifications pendant la partie ne fonctionnent qu'en mode Complet.</div></div>
-          ${this.setting('overlay', 'Overlay du temps de jeu', 'Petite pastille toujours au-dessus du jeu avec la durée de la session.', s.overlay.enabled)}
-          ${this.setting('region', 'Région du serveur', 'Affiche la ville du serveur quand tu rejoins une partie (adresse du serveur envoyée à ipinfo.io).', s.notify.serverRegion)}
-          ${this.setting('friends', 'Amis en ligne', 'Notification quand un ami se connecte ou lance un jeu.', s.notify.friends)}
-          ${this.setting('admin', 'Admin sur mon serveur', "Notification si un admin de l'onglet Admins est sur ton serveur.", s.notify.adminInServer)}
+          <div class="card-title"><h2>${icon('bell')} ${t('set.tracking')}</h2></div>
+          <div class="notice warn" id="track-hint" hidden>${icon('info')}<div>${t('set.track_hint')}</div></div>
+          ${this.setting('overlay', t('set.overlay'), t('set.overlay_hint'), s.overlay.enabled)}
+          ${this.setting('region', t('set.region'), t('set.region_hint'), s.notify.serverRegion)}
+          ${this.setting('friends', t('set.friends'), t('set.friends_hint'), s.notify.friends)}
+          ${this.setting('admin', t('set.admin'), t('set.admin_hint'), s.notify.adminInServer)}
         </div>
       </div>
 
       <div class="card mt">
         <div class="card-title">
-          <h2>${icon('folder')} Mods</h2>
+          <h2>${icon('folder')} ${t('set.mods')}</h2>
           <div class="row">
-            <button class="btn sm" id="mods-open">${icon('folder')} Ouvrir le dossier des mods</button>
-            <button class="btn sm danger" id="mods-restore">Restaurer les fichiers d'origine</button>
+            <button class="btn sm" id="mods-open">${icon('folder')} ${t('set.mods_open')}</button>
+            <button class="btn sm danger" id="mods-restore">${t('set.mods_restore')}</button>
           </div>
         </div>
-        <p class="hint">Place dans ce dossier les fichiers à remplacer, avec la même arborescence que Roblox (ex. <span class="mono">content\\sounds\\ouch.ogg</span> pour le son de mort, <span class="mono">content\\textures\\Cursors\\KeyboardMouse\\ArrowCursor.png</span> pour le curseur). Les originaux sont sauvegardés.</p>
-        <div class="row wrap mt">${modFiles.length ? modFiles.slice(0, 30).map((f) => `<span class="badge mono">${esc(f)}</span>`).join('') : '<span class="muted small">Aucun mod pour le moment.</span>'}</div>
+        <p class="hint">${t('set.mods_hint', { sound: '<span class="mono">content\\sounds\\ouch.ogg</span>', cursor: '<span class="mono">content\\textures\\Cursors\\KeyboardMouse\\ArrowCursor.png</span>' })}</p>
+        <div class="row wrap mt">${modFiles.length ? modFiles.slice(0, 30).map((f) => `<span class="badge mono">${esc(f)}</span>`).join('') : `<span class="muted small">${t('set.no_mods')}</span>`}</div>
       </div>
 
       <div class="card mt">
-        <div class="card-title"><h2>${icon('globe')} Intégration roblox.com</h2></div>
+        <div class="card-title"><h2>${icon('globe')} ${t('set.integration')}</h2></div>
         <div class="setting">
-          <div class="label"><b>Ouvrir les jeux du site avec BloxPlus</b><span>BloxPlus remplace le launcher de Roblox : quand tu cliques sur « Jouer » sur roblox.com, c'est BloxPlus qui lance Roblox, avec tes optimisations, FastFlags, mods et shaders. Désactiver remet le lanceur d'origine.</span></div>
-          ${toggleHtml('t-proto', protocolOn)}
+          <div class="label"><b>${t('set.proto')}</b><span>${t('set.proto_hint')}</span></div>
+          ${toggleHtml('t-proto', protocolOn, t('set.proto'))}
         </div>
       </div>
 
       <div class="card mt">
-        <div class="card-title"><h2>${icon('info')} À propos</h2></div>
+        <div class="card-title"><h2>${icon('info')} ${t('set.about')}</h2></div>
         <dl class="hw-list">
-          <dt>Version</dt><dd>BloxPlus Launcher ${esc(App.info.version)}</dd>
-          <dt>Roblox</dt><dd>${App.info.roblox ? esc(App.info.roblox.name) : 'Non installé'}</dd>
-          <dt>Données</dt><dd class="mono">${esc(App.info.userData)}</dd>
+          <dt>${t('set.version')}</dt><dd>BloxPlus Launcher ${esc(App.info.version)}</dd>
+          <dt>Roblox</dt><dd>${App.info.roblox ? esc(App.info.roblox.name) : t('set.not_installed')}</dd>
+          <dt>${t('set.data')}</dt><dd class="mono">${esc(App.info.userData)}</dd>
         </dl>
         <div class="row mt">
-          <button class="btn sm" id="gh">${icon('external')} Code source sur GitHub</button>
-          <button class="btn sm" id="data">${icon('folder')} Ouvrir le dossier des données</button>
-          ${bp.roblox.install ? `<button class="btn sm" id="rbx-check">${icon('refresh')} Vérifier Roblox</button>` : ''}
+          <button class="btn sm" id="gh">${icon('external')} ${t('set.source')}</button>
+          <button class="btn sm" id="data">${icon('folder')} ${t('set.open_data')}</button>
+          ${bp.roblox.install ? `<button class="btn sm" id="rbx-check">${icon('refresh')} ${t('set.check_rbx')}</button>` : ''}
         </div>
-        <p class="hint mt">BloxPlus n'est pas affilié à Roblox Corporation ni à BetterBLOX.</p>
+        <p class="hint mt">${t('set.affiliation')}</p>
       </div>`;
 
     const saveU = () => busy(el.querySelector('#save-u'), async () => {
       const name = el.querySelector('#uname').value.trim();
-      if (!name) throw new Error('Entre un pseudo');
+      if (!name) throw new Error(t('set.enter_name'));
       const u = await Rbx.userByName(name);
-      if (!u) throw new Error('Pseudo introuvable');
+      if (!u) throw new Error(t('friends.not_found'));
       await App.setStore('profile', { userId: u.id, username: u.name, displayName: u.displayName });
       App.renderProfile();
-      toast(`Profil enregistré : ${u.displayName}`, 'ok');
+      toast(t('set.profile_saved', { name: u.displayName }), 'ok');
       App.go('settings');
     });
     el.querySelector('#save-u').addEventListener('click', saveU);
@@ -106,6 +114,10 @@ Views.settings = {
       App.renderProfile();
       App.go('settings');
     });
+    // Changement de langue immédiat : App.setLanguage enregistre le réglage puis redessine tout (y compris cette vue).
+    el.querySelector('#lang').addEventListener('change', (e) => busy(null, () => App.setLanguage(e.target.value)));
+    // Thème : le principal règle nativeTheme.themeSource, la page suit prefers-color-scheme sans rechargement (§5.4).
+    el.querySelector('#theme').addEventListener('change', (e) => busy(null, () => App.setStore('appearance.theme', e.target.value)));
     el.querySelectorAll('[data-accent]').forEach((b) => b.addEventListener('click', async () => {
       await App.setStore('accent', b.dataset.accent);
       App.applyAccent(b.dataset.accent);
@@ -116,12 +128,9 @@ Views.settings = {
       await App.setStore(key, e.target.checked);
       after?.(e.target.checked);
     });
-    bind('multi', 'launch.multiInstance', (on) => toast(on ? 'Multi-instance activé : lance Roblox depuis BloxPlus pour ouvrir plusieurs fenêtres.' : 'Multi-instance désactivé'));
+    bind('multi', 'launch.multiInstance', (on) => toast(on ? t('set.multi_on') : t('set.multi_off')));
     bind('mods', 'launch.applyMods');
-    const MODE_HINT = {
-      leger: "BloxPlus se ferme entièrement pendant la partie (presque aucune mémoire utilisée) et se rouvre tout seul quand tu quittes Roblox. L'overlay du temps de jeu et les notifications en jeu (amis, admin sur ton serveur, région) sont inactifs ; ton temps de jeu est quand même récupéré à ton retour.",
-      complet: "BloxPlus reste en veille près de l'horloge pendant la partie (environ 250 Mo de mémoire) : l'overlay et les notifications en jeu fonctionnent. Il revient au premier plan quand tu quittes Roblox.",
-    };
+    const MODE_HINT = { leger: t('set.mode_light_hint'), complet: t('set.mode_full_hint') };
     const showMode = (m) => {
       el.querySelector('#play-mode-hint').textContent = MODE_HINT[m];
       el.querySelector('#track-hint').hidden = m !== 'leger';
@@ -141,12 +150,12 @@ Views.settings = {
     el.querySelector('#mods-open').addEventListener('click', () => bp.mods.open());
     el.querySelector('#mods-restore').addEventListener('click', (e) => busy(e.currentTarget, async () => {
       const n = await bp.mods.restore();
-      toast(n ? `${n} fichier(s) restauré(s)` : 'Aucun mod à retirer', 'ok');
+      toast(n ? t('set.restored', { n }) : t('set.no_mod_to_remove'), 'ok');
     }));
     el.querySelector('#t-proto').addEventListener('change', (e) => busy(null, async () => {
       const on = await bp.protocol.set(e.target.checked);
       e.target.checked = on;
-      toast(on ? 'BloxPlus ouvrira désormais les jeux lancés depuis roblox.com' : "Lanceur d'origine de Roblox rétabli", 'ok');
+      toast(on ? t('set.proto_on') : t('set.proto_off'), 'ok');
     }));
     el.querySelector('#gh').addEventListener('click', () => bp.open('https://github.com/bibouze/bloxplus-launcher'));
     el.querySelector('#data').addEventListener('click', () => bp.openPath(App.info.userData));
@@ -154,11 +163,11 @@ Views.settings = {
     el.querySelector('#rbx-check')?.addEventListener('click', (e) => busy(e.currentTarget, async () => {
       const r = await bp.roblox.install();
       App.info = await bp.info();
-      toast(r.updated ? `Roblox mis à jour (${r.version})` : 'Roblox est déjà à jour', 'ok');
+      toast(r.updated ? t('set.rbx_updated', { version: r.version }) : t('set.rbx_uptodate'), 'ok');
     }));
   },
 
   setting(id, title, desc, checked) {
-    return `<div class="setting"><div class="label"><b>${title}</b><span>${desc}</span></div>${toggleHtml('t-' + id, checked)}</div>`;
+    return `<div class="setting"><div class="label"><b>${title}</b><span>${desc}</span></div>${toggleHtml('t-' + id, checked, title)}</div>`;
   },
 };

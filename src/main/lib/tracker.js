@@ -6,7 +6,7 @@ const { EventEmitter } = require('events');
 const { pidsOf } = require('./system');
 const { logsDir } = require('./paths');
 
-const { JOIN_RE, UNIVERSE_RE, UDMUX_RE, LEAVE_RE } = require('./logs');
+const { JOIN_RE, UNIVERSE_RE, UDMUX_RE, LEAVE_RE, TS_RE, localDay } = require('./logs');
 
 const POLL_MS = 5000;
 
@@ -111,15 +111,20 @@ class Tracker extends EventEmitter {
       const buf = Buffer.alloc(newest.size - this.logOffset);
       fs.readSync(fd, buf, 0, buf.length, this.logOffset);
       fs.closeSync(fd);
-      chunk = buf.toString('utf8');
+      // Seulement jusqu'au dernier saut de ligne : une ligne encore en cours d'écriture est relue entière la fois suivante.
+      const cut = buf.lastIndexOf(0x0a);
+      if (cut < 0) return;
+      chunk = buf.subarray(0, cut + 1).toString('utf8');
+      this.logOffset += cut + 1;
     } catch { return; }
-    this.logOffset = newest.size;
 
     for (const line of chunk.split(/\r?\n/)) {
       let m;
       if ((m = line.match(JOIN_RE))) {
         this.leave();
-        this.current = { jobId: m[1], placeId: Number(m[2]), universeId: null, ip: null, since: Date.now() };
+        // joinedAt = heure du log : la même que celle relue plus tard par logs.parseLog (historique sans doublon, §4.3).
+        const logTime = Date.parse(line.match(TS_RE)?.[1]);
+        this.current = { jobId: m[1], placeId: Number(m[2]), universeId: null, ip: null, since: Date.now(), joinedAt: Number.isNaN(logTime) ? Date.now() : logTime };
       } else if (this.current && (m = line.match(UNIVERSE_RE)) && Number(m[1]) === this.current.placeId) {
         this.current.universeId = Number(m[2]);
       } else if (this.current && (m = line.match(UDMUX_RE))) {
@@ -141,7 +146,7 @@ class Tracker extends EventEmitter {
     const pt = this.store.data.playtime;
     pt.totalSeconds += seconds;
     pt.xp += seconds / 60;
-    const day = new Date().toISOString().slice(0, 10);
+    const day = localDay(); // jour local (CONTRACTS §5.0)
     pt.byDay[day] = (pt.byDay[day] || 0) + seconds;
     if (this.current) {
       const key = String(this.current.placeId);

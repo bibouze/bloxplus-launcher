@@ -99,12 +99,19 @@ function mergeIntervals(list) {
   return out;
 }
 
-// Découpe [start, end] par jour UTC (même convention que playtime.byDay) → { 'AAAA-MM-JJ': secondes }.
+// Jour LOCAL « AAAA-MM-JJ » de l'instant t (clé de playtime.byDay ; jamais toISOString, qui donne le jour UTC : CONTRACTS §5.0).
+function localDay(t = Date.now()) {
+  const d = new Date(t);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// Découpe [start, end] par jour local (même convention que playtime.byDay) → { 'AAAA-MM-JJ': secondes }.
 function secondsByDay(start, end) {
   const out = {};
   for (let t = start; t < end;) {
-    const day = new Date(t).toISOString().slice(0, 10);
-    const next = Math.min(end, Date.parse(day) + 86400e3);
+    const d = new Date(t);
+    const day = localDay(t);
+    const next = Math.min(end, new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime()); // minuit local suivant
     out[day] = (out[day] || 0) + (next - t) / 1000;
     t = next;
   }
@@ -159,6 +166,6 @@ function importHistory(playtime, sessions) {
 }
 
 module.exports = {
-  JOIN_RE, UNIVERSE_RE, UDMUX_RE, LEAVE_RE,
-  listPlayerLogs, parseLog, readSessions, readSessionsAsync, mergeIntervals, secondsByDay, applySessions, importHistory,
+  JOIN_RE, UNIVERSE_RE, UDMUX_RE, LEAVE_RE, TS_RE,
+  localDay, listPlayerLogs, parseLog, readSessions, readSessionsAsync, mergeIntervals, secondsByDay, applySessions, importHistory,
 };

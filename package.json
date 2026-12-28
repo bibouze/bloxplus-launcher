@@ -22,10 +22,13 @@
   "build": {
     "appId": "com.bibouze.bloxplus",
     "productName": "BloxPlus Launcher",
+    "icon": "assets/icon.png",
     "files": [
       "src/main/main.js",
       "src/main/preload.js",
       "src/main/lib/**",
+      "src/locales/**",
+      "!src/locales/verifier.js",
       "src/renderer/**",
       "src/overlay/**",
       "presets/**",
@@ -40,10 +43,6 @@
       {
         "from": "presets",
         "to": "presets"
-      },
-      {
-        "from": "src/main/native/gardien/gardien.exe",
-        "to": "gardien.exe"
       }
     ],
     "win": {
@@ -51,7 +50,13 @@
         "nsis",
         "portable"
       ],
-      "icon": "assets/icon.png"
+      "icon": "assets/icon.png",
+      "extraResources": [
+        {
+          "from": "src/main/native/gardien/gardien.exe",
+          "to": "gardien.exe"
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -59,8 +64,41 @@
     },
     "electronLanguages": [
       "fr",
-      "en-US"
+      "en-US",
+      "es",
+      "zh-CN"
     ],
-    "compression": "maximum"
+    "compression": "maximum",
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "deb",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Game",
+      "maintainer": "BloxPlus Launcher contributors"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.games",
+      "identity": null
+    }
   }
 }

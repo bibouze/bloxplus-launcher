@@ -15,9 +15,9 @@
     </div>
     <div class="titlebar-center" id="session-pill" hidden></div>
     <div class="win-buttons">
-      <button data-win="minimize" title="Réduire"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
-      <button data-win="maximize" title="Agrandir"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg></button>
-      <button data-win="close" class="close" title="Fermer"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
+      <button data-win="minimize" data-i18n-title="win.minimize" title="Réduire"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button>
+      <button data-win="maximize" data-i18n-title="win.maximize" title="Agrandir"><svg viewBox="0 0 12 12"><rect x="2.5" y="2.5" width="7" height="7" rx="1"/></svg></button>
+      <button data-win="close" class="close" data-i18n-title="win.close" title="Fermer"><svg viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6"/></svg></button>
     </div>
   </header>
 
@@ -25,14 +25,14 @@
     <aside id="sidebar">
       <nav id="nav"></nav>
       <div class="sidebar-footer">
-        <div id="profile-mini"></div>
+        <button id="profile-mini" type="button"></button>
       </div>
     </aside>
     <main id="view"></main>
   </div>
 
   <div id="roblox-progress" class="card" hidden></div>
-  <div id="toasts"></div>
+  <div id="toasts" role="status" aria-live="polite"></div>
   <div id="modal-root"></div>
 
   <script src="js/core.js"></script>

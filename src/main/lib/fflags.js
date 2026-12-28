@@ -41,6 +41,25 @@ const PRESET_FLAGS = [
   { key: 'FIntGrassMovementReducedMotionFactor', label: "Mouvement de l'herbe (0 = figé)", type: 'number', min: 0, max: 100 },
 ];
 
+// Nom d'un FastFlag : FFlag, DFFlag, SFFlag, FInt, DFInt, FString, DFString, FLog, DFLog… suivi du nom.
+const NAME_RE = /^(D|S)?F(Flag|Int|String|Log)[A-Za-z0-9_]{1,120}$/;
+const MAX_FLAGS = 500;
+
+/** Liste reçue de la page → { nom: valeur } propre, ou une erreur en français (CONTRACTS §5.0). */
+function validate(flags) {
+  if (!flags || typeof flags !== 'object' || Array.isArray(flags)) throw new Error('Liste de FastFlags invalide.');
+  const entries = Object.entries(flags);
+  if (entries.length > MAX_FLAGS) throw new Error(`Trop de FastFlags (${MAX_FLAGS} au plus).`);
+  const clean = {};
+  for (const [k, v] of entries) {
+    if (!NAME_RE.test(k)) throw new Error(`Nom de FastFlag invalide : ${k.slice(0, 60)}`);
+    const ok = typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || (typeof v === 'string' && v.length <= 1000) || v === null;
+    if (!ok) throw new Error(`Valeur invalide pour ${k}.`);
+    clean[k] = v;
+  }
+  return clean;
+}
+
 function settingsFile(versionDir) {
   return path.join(versionDir, 'ClientSettings', 'ClientAppSettings.json');
 }
@@ -65,4 +84,4 @@ function writeToVersion(versionDir, flags) {
   return file;
 }
 
-module.exports = { ALLOWLIST, PRESET_FLAGS, readFromVersion, writeToVersion };
+module.exports = { ALLOWLIST, PRESET_FLAGS, validate, readFromVersion, writeToVersion };

@@ -16,7 +16,7 @@ if (process.platform !== 'win32') {
   process.exit(0);
 }
 
-const csc = path.join(process.env.WINDIR || 'C:\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe');
+const csc = path.join(process.env.WINDIR || 'C:\\Windows', 'Microsoft.NET', 'Framework64', 'v4.0.30319', 'csc.exe');
 if (!fs.existsSync(csc)) {
   console.error(`[gardien] csc.exe introuvable (${csc}). Le .NET Framework 4 fourni avec Windows est requis.`);
   process.exit(1);

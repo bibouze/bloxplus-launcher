@@ -9,6 +9,7 @@ const https = require('https');
 const http = require('http');
 const { pipeline } = require('stream/promises');
 const { run } = require('./system');
+const { own } = require('./settings'); // options : propriétés propres seulement (CONTRACTS §5.0)
 
 const localAppData = process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local');
 const DEFAULT_VERSIONS_DIR = path.join(localAppData, 'BloxPlus', 'Versions');
@@ -74,7 +75,8 @@ function friendly(e) {
 
 // GET en flux, redirections suivies (hôtes autorisés seulement). Résout avec la réponse HTTP 200.
 // o : { allowLocalHttp, timeoutMs, hosts }
-function get(url, o = {}, redirects = 0) {
+function get(url, o, redirects = 0) {
+  o = own(o);
   return new Promise((resolve, reject) => {
     let u;
     try { u = new URL(url); } catch { return reject(new Error('Adresse invalide')); }
@@ -103,14 +105,23 @@ async function getText(url, o) {
   return Buffer.concat(chunks).toString('utf8');
 }
 
-// Télécharge `url` vers `file`, calcule le MD5 au fil de l'eau, appelle onBytes(n) à chaque morceau reçu.
+// Télécharge `url` vers `file`, calcule l'empreinte au fil de l'eau (MD5, ou `o.algo` : lib/updater.js demande sha256),
+// appelle onBytes(n) à chaque morceau reçu. Résout avec { md5, hash, size } (`md5` seulement pour l'algorithme par défaut).
+// `o.maxBytes` : au-delà, le téléchargement est coupé (fichier plus gros qu'annoncé = refusé).
 async function downloadTo(url, file, onBytes, o) {
+  o = own(o);
   const res = await get(url, o);
-  const hash = crypto.createHash('md5');
+  const algo = o?.algo || 'md5';
+  const h = crypto.createHash(algo);
   let size = 0;
-  res.on('data', (c) => { hash.update(c); size += c.length; onBytes?.(c.length, Number(res.headers['content-length']) || 0); });
+  res.on('data', (c) => {
+    h.update(c); size += c.length;
+    if (o?.maxBytes && size > o.maxBytes) { res.destroy(new Error('Le fichier reçu est plus gros que prévu : téléchargement arrêté.')); return; }
+    onBytes?.(c.length, Number(res.headers['content-length']) || 0);
+  });
   await pipeline(res, fs.createWriteStream(file)); // ferme les deux flux si l'un échoue
-  return { md5: hash.digest('hex'), size };
+  const hash = h.digest('hex');
+  return { md5: algo === 'md5' ? hash : undefined, hash, size };
 }
 
 // Extrait une archive (zip, ou exécutable qui en contient une) avec tar.exe de Windows ; `members` limite les fichiers.
@@ -122,7 +133,8 @@ async function extract(file, dest, members = []) {
 
 // ---------- Version et manifeste ----------
 
-async function latestVersion(opts = {}) {
+async function latestVersion(opts) {
+  opts = own(opts);
   const text = await getText(opts.clientVersionUrl || CLIENT_VERSION_URL, { allowLocalHttp: opts.allowLocalHttp, timeoutMs: 10000 });
   let j;
   try { j = JSON.parse(text); } catch { throw new Error('Réponse de Roblox illisible (version).'); }
@@ -185,7 +197,8 @@ async function renameWithRetry(from, to) {
  * Installe `version` dans <versionsDir>/<version>. Renvoie le dossier.
  * opts : { versionsDir, cdn, onProgress({phase, version, done, total, message?}), concurrency }
  */
-async function install(version, opts = {}) {
+async function install(version, opts) {
+  opts = own(opts);
   const versionsDir = opts.versionsDir || DEFAULT_VERSIONS_DIR;
   const cdn = opts.cdn || CDN;
   const progress = (phase, done, total, message) => opts.onProgress?.({ phase, version, done, total, ...(message ? { message } : {}) });
@@ -271,7 +284,8 @@ async function install(version, opts = {}) {
  * Renvoie { version, updated, dir }.
  * opts : { versionsDir, extraRoots: [dossiers lus en plus], onProgress, isRunning: async () => bool, ...install opts }
  */
-async function ensure(opts = {}) {
+async function ensure(opts) {
+  opts = own(opts);
   const versionsDir = opts.versionsDir || DEFAULT_VERSIONS_DIR;
   const roots = [versionsDir, ...(opts.extraRoots || [])];
   const progress = (phase, version, done, total, message) => opts.onProgress?.({ phase, version, done, total, ...(message ? { message } : {}) });
