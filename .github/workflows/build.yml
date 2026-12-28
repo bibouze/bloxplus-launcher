@@ -64,4 +64,5 @@ jobs:
             dist/*.AppImage
             dist/*.deb
             dist/*.dmg
-          prerelease: ${{ contains(github.ref_name, '-') }}
+          prerelease: false # les bêtas s'affichent aussi comme la dernière version
+          make_latest: true

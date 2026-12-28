@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0-beta.3
+
+- Limite d'images/s au choix dans Optimisation : 60, 120, 144, 240 ou **sans limite** (plus de 240 FPS constatés sous Windows).
+- La limite choisie est remise avant chaque partie lancée avec BloxPlus.
+
+Limites connues :
+
+- Roblox ne garantit rien au-delà de 240 FPS : certains jeux peuvent mal fonctionner.
+- Les shaders ne s'installent pas dans cette version.
+- Le statut en ligne des amis et des admins ne s'affiche pas : Roblox le refuse sans compte connecté.
+- Fichiers Linux et macOS jamais testés.
+
 ## 1.1.0-beta.2
 
 - Interface en français, anglais, espagnol et chinois.

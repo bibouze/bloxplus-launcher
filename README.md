@@ -16,7 +16,7 @@ Un launcher Roblox pour Windows, plus beau et plus léger que celui d'origine, a
 | **Amis** | Amis en ligne / en jeu, bouton Rejoindre, « vu en ligne pour la dernière fois » mémorisé par le launcher, notifications de connexion. |
 | **Admins** | Le staff officiel de Roblox (groupe 1200769, rangs 100 et plus) ou les admins de n'importe quel groupe, avec leur statut. Alerte si un admin se trouve sur ton serveur. |
 | **Optimisation** | Analyse du PC (CPU, GPU, VRAM, RAM, écran) avec un score sur 100, optimisation automatique, 4 niveaux comparables (Performance max, Équilibré, Qualité, Beauté ultra), éditeur de FastFlags dans Réglages avancés (réglages simples + édition libre, import/export JSON, flags autorisés par Roblox), GPU haute performance, optimisations plein écran, priorité haute, nettoyage du cache. |
-| **Shaders** | *Indisponible dans la 1.1.0-beta.2.* Un interrupteur : ReShade et SweetFX téléchargés depuis leurs sources officielles, 5 styles fournis (Naturel+, Vibrant, Cinématique, Réaliste HDR, Rêve pastel), réapplication automatique après chaque mise à jour de Roblox. |
+| **Shaders** | *Indisponible pour l'instant.* Un interrupteur : ReShade et SweetFX téléchargés depuis leurs sources officielles, 5 styles fournis (Naturel+, Vibrant, Cinématique, Réaliste HDR, Rêve pastel), réapplication automatique après chaque mise à jour de Roblox. |
 | **Paramètres** | Pseudo Roblox, ouverture des jeux de roblox.com avec BloxPlus, couleur du launcher, multi-instance, mods, région du serveur à la connexion, overlay du temps de jeu, notifications, mode de jeu. |
 
 <p>
@@ -28,7 +28,7 @@ Un launcher Roblox pour Windows, plus beau et plus léger que celui d'origine, a
 
 ## Télécharger
 
-Installateur et version portable : [dernière release](https://github.com/bibouze/bloxplus-launcher/releases/latest). Les bêtas (par exemple 1.1.0-beta.2) sont dans [Releases](https://github.com/bibouze/bloxplus-launcher/releases).
+Installateur et version portable : [dernière release](https://github.com/bibouze/bloxplus-launcher/releases/latest). Les bêtas (par exemple 1.1.0-beta.3) sont dans [Releases](https://github.com/bibouze/bloxplus-launcher/releases).
 
 ## Compatibilité
 
@@ -77,6 +77,7 @@ Les installateurs sont aussi construits automatiquement par GitHub Actions quand
 
 - **Lancement** : BloxPlus écrit tes FastFlags dans `ClientSettings/ClientAppSettings.json`, copie tes mods et ReShade dans le dossier de version de Roblox, puis démarre `RobloxPlayerBeta.exe` (avec un lien `roblox://experiences/start?...` pour rejoindre un jeu ou un serveur précis).
 - **Premier démarrage** : les FastFlags déjà présents dans Roblox sont importés, rien n'est perdu.
+- **Limite d'images/s** : au choix de 60 à 240, ou sans limite (Roblox ne garantit rien au-delà de 240), remise avant chaque partie.
 - **Optimisation** : les niveaux modifient la qualité graphique et la limite d'images/s dans `GlobalBasicSettings_13.xml` (seulement quand Roblox est fermé, une sauvegarde `.bloxplus.bak` est faite) et les FastFlags de la liste autorisée par Roblox.
 - **Multi-instance** : BloxPlus garde le verrou `ROBLOX_singletonMutex`.
 - **Temps de jeu et région** : BloxPlus lit les logs de Roblox pour savoir dans quel jeu et sur quel serveur tu es. La ville du serveur est demandée à ipinfo.io uniquement si tu actives l'option.
