@@ -1,11 +1,14 @@
 // Optimisation : analyse du PC, optimisation automatique, 4 niveaux beauté / fluidité, réglages Windows.
 const PRESET_ORDER = ['performance', 'balanced', 'quality', 'ultra'];
+const FPS_LIMITS = ['auto', 60, 120, 144, 240, 'none'];
 const PRESET_ICONS = { performance: 'zap', balanced: 'gauge', quality: 'eye', ultra: 'sparkles' };
 
 Views.optimize = {
   async render(el) {
     const [presets, tweaks, game] = await Promise.all([bp.optimizer.presets(), bp.optimizer.tweaks().catch(() => ({})), bp.optimizer.gameSettings()]);
     this.presets = presets;
+    const limit = App.store.launch.fpsLimit ?? 'auto';
+    const fpsName = (v) => (v === 'auto' ? t('opt.auto_value') : v === 'none' ? t('opt.fps_none') : `${v} FPS`);
     const hw = App.store.hardware;
 
     el.innerHTML = `
@@ -26,6 +29,13 @@ Views.optimize = {
       <div class="grid grid-4" id="presets"></div>
 
       <div class="card mt">
+        <div class="setting">
+          <div class="label"><b>${t('opt.fps_cap')}</b><span id="fps-hint">${t(limit === 'none' ? 'opt.fps_none_hint' : 'opt.fps_hint')}</span></div>
+          <select class="select" id="fps" aria-label="${esc(t('opt.fps_cap'))}">${FPS_LIMITS.map((v) => `<option value="${v}" ${v === limit ? 'selected' : ''}>${fpsName(v)}</option>`).join('')}</select>
+        </div>
+      </div>
+
+      <div class="card mt">
         <div class="card-title"><h2>${icon('layers')} ${t('opt.compare')}</h2><p>${t('opt.compare_sub')}</p></div>
         <div id="compare"></div>
       </div>
@@ -44,7 +54,7 @@ Views.optimize = {
           ${game ? `<dl class="hw-list">
             <dt>${t('opt.quality')}</dt><dd>${game.SavedQualityLevel ? `${game.SavedQualityLevel} / 10` : t('opt.auto_value')}</dd>
             <dt>${t('opt.render_level')}</dt><dd>${game.GraphicsQualityLevel ?? '?'} / 21</dd>
-            <dt>${t('opt.fps_cap')}</dt><dd>${game.FramerateCap ? `${game.FramerateCap} FPS` : t('opt.default')}</dd>
+            <dt>${t('opt.fps_cap')}</dt><dd id="fps-now">${game.FramerateCap > 0 ? fpsName(game.FramerateCap > 1000 ? 'none' : game.FramerateCap) : t('opt.default')}</dd>
             <dt>${t('opt.fullscreen')}</dt><dd>${game.Fullscreen ? t('common.yes') : t('common.no')}</dd>
           </dl>` : `<span class="muted small">${t('opt.no_settings')}</span>`}
         </div>
@@ -64,6 +74,16 @@ Views.optimize = {
     el.querySelector('#auto').addEventListener('click', (e) => busy(e.currentTarget, async () => {
       const h = App.store.hardware || await this.scan(el);
       await this.apply(el, h.recommended);
+    }));
+    el.querySelector('#fps').addEventListener('change', (e) => busy(null, async () => {
+      const v = FPS_LIMITS.find((x) => String(x) === e.target.value);
+      const r = await bp.optimizer.setFpsLimit(v);
+      App.store = await bp.store.get();
+      el.querySelector('#fps-hint').textContent = t(v === 'none' ? 'opt.fps_none_hint' : 'opt.fps_hint');
+      const cap = (await bp.optimizer.gameSettings())?.FramerateCap;
+      const now = el.querySelector('#fps-now');
+      if (now && cap > 0) now.textContent = fpsName(cap > 1000 ? 'none' : cap);
+      toast(t(r.running ? 'opt.fps_later' : 'opt.fps_saved'), r.running ? 'warn' : 'ok');
     }));
     el.querySelector('#tw-gpu').addEventListener('change', (e) => busy(null, async () => { await bp.optimizer.setTweak('gpu', e.target.checked); toast(t('opt.gpu_updated'), 'ok'); }));
     el.querySelector('#tw-fso').addEventListener('change', (e) => busy(null, async () => { await bp.optimizer.setTweak('fso', e.target.checked); toast(t('opt.fso_updated'), 'ok'); }));

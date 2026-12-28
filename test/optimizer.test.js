@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { gpuScore, framerateFor, PRESETS, PRESET_KEYS } = require('../src/main/lib/optimizer');
+const { gpuScore, framerateFor, fpsCap, PRESETS, PRESET_KEYS } = require('../src/main/lib/optimizer');
 
 test('gpuScore classe les cartes par puissance', () => {
   const s = (n) => gpuScore(n);
@@ -19,6 +19,14 @@ test('framerateFor selon le niveau et la fréquence écran', () => {
   assert.strictEqual(framerateFor('ultra', { gpu: { refresh: 30 } }), 60);
   assert.strictEqual(framerateFor('balanced', {}), 60);
   assert.strictEqual(framerateFor('quality', { gpu: { refresh: 165 } }), 165);
+});
+
+test('fpsCap : le choix de l\'utilisateur passe avant le niveau', () => {
+  const hw = { gpu: { refresh: 144 } };
+  assert.strictEqual(fpsCap('none', 'ultra', hw), 9999);
+  assert.strictEqual(fpsCap(120, 'performance', hw), 120);
+  assert.strictEqual(fpsCap('auto', 'quality', hw), 144);
+  assert.strictEqual(fpsCap('auto', null, hw), 240);
 });
 
 test('PRESETS : 4 niveaux complets, PRESET_KEYS = union des flags', () => {

@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('bp', {
     presets: invoke('optimizer:presets'),
     gameSettings: invoke('optimizer:gameSettings'),
     apply: invoke('optimizer:apply'),
+    setFpsLimit: invoke('optimizer:setFpsLimit'),
     tweaks: invoke('optimizer:tweaks'),
     setTweak: invoke('optimizer:setTweak'),
     clean: invoke('optimizer:clean'),

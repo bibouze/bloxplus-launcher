@@ -75,6 +75,23 @@ test('optimizer:setTweak : nom inconnu ou valeur non booléenne refusés, sans t
   assert.strictEqual(programmes.length, avant);
 });
 
+test('optimizer:setFpsLimit : « sans limite » écrit dans les réglages de Roblox, gardé par les niveaux, valeurs inconnues refusées', windows, async () => {
+  const { globalSettingsFile } = require('../src/main/lib/paths');
+  assert.ok(globalSettingsFile.startsWith(racine)); // jamais les vrais réglages
+  fs.mkdirSync(path.dirname(globalSettingsFile), { recursive: true });
+  fs.writeFileSync(globalSettingsFile, '<Properties>\n<int name="FramerateCap">240</int>\n<bool name="Fullscreen">true</bool>\n</Properties>');
+  const cap = () => /name="FramerateCap">(\d+)</.exec(fs.readFileSync(globalSettingsFile, 'utf8'))[1];
+  for (const v of [9999, '240', null, undefined, -1, {}, '__proto__']) await assert.rejects(page('optimizer:setFpsLimit', v), /images\/s inconnue/, String(v));
+  assert.strictEqual(cap(), '240');
+  assert.deepStrictEqual(await page('optimizer:setFpsLimit', 'none'), { ok: true, running: false, written: true });
+  assert.strictEqual(cap(), '9999');
+  await page('optimizer:apply', 'ultra');
+  assert.strictEqual(cap(), '9999');
+  await page('optimizer:setFpsLimit', 'auto');
+  assert.strictEqual(cap(), '60'); // ultra, écran inconnu
+  assert.match(fs.readFileSync(globalSettingsFile, 'utf8'), /Fullscreen">true/);
+});
+
 test('api:request : la page ne peut pas appeler ipinfo.io, même en ajoutant l\'option interne', async () => {
   const url = 'https://ipinfo.io/1.1.1.1/json';
   await assert.rejects(page('api:request', { url }), /Hôte non autorisé : ipinfo\.io/);

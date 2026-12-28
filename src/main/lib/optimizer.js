@@ -149,6 +149,17 @@ function framerateFor(presetId, hw) {
   return Math.max(60, refresh);
 }
 
+// Limite d'images/s choisie par l'utilisateur ('auto' = selon le niveau). 'none' : Roblox n'a pas d'option « sans
+// limite » (son menu s'arrête à 240), une valeur jamais atteinte dans son fichier de réglages en tient lieu.
+const FPS_LIMITS = ['auto', 60, 120, 144, 240, 'none'];
+const FPS_NONE = 9999;
+
+function fpsCap(limit, presetId, hw) {
+  if (limit === 'none') return FPS_NONE;
+  if (typeof limit === 'number') return limit;
+  return presetId ? framerateFor(presetId, hw) : 240;
+}
+
 // ---- Réglages Windows (facultatifs) ----
 const GPU_PREF_KEY = 'HKCU\\Software\\Microsoft\\DirectX\\UserGpuPreferences';
 const LAYERS_KEY = 'HKCU\\Software\\Microsoft\\Windows NT\\CurrentVersion\\AppCompatFlags\\Layers';
@@ -199,6 +210,6 @@ function cleanCache() {
 }
 
 module.exports = {
-  detectHardware, PRESETS, PRESET_KEYS, framerateFor, gpuScore,
+  detectHardware, PRESETS, PRESET_KEYS, framerateFor, FPS_LIMITS, FPS_NONE, fpsCap, gpuScore,
   setHighPerformanceGpu, setFullscreenOptimizationsDisabled, windowsTweakState, cleanCache,
 };

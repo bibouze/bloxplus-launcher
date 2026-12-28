@@ -31,7 +31,7 @@ const DEFAULTS = {
   fflagsImported: false,
   preset: null,
   hardware: null,
-  launch: { multiInstance: false, applyMods: true, highPriority: false, playMode: 'leger' },
+  launch: { multiInstance: false, applyMods: true, highPriority: false, playMode: 'leger', fpsLimit: 'auto' }, // fpsLimit : optimizer.FPS_LIMITS
   pendingSince: null, // mode léger : début de la partie en cours pendant que BloxPlus est fermé (ms)
   countedLogs: [], // logs Roblox dont le temps a déjà été ajouté (évite les doublons)
   logsImported: {}, // logs Roblox déjà lus pour les jeux récents : nom → date de modification
@@ -175,6 +175,15 @@ async function launchElsewhere(uri) {
   return { ok: true, version: r.version, warnings: [], updated: false };
 }
 
+// Roblox réécrit ses réglages en se fermant : une limite choisie dans BloxPlus est remise avant chaque partie.
+// En automatique, le choix fait dans le menu de Roblox est respecté.
+function applyFpsLimit() {
+  const limit = store.data.launch.fpsLimit;
+  if (limit === 'auto' || !optimizer.FPS_LIMITS.includes(limit)) return;
+  const cap = optimizer.fpsCap(limit);
+  try { if (gamesettings.read()?.FramerateCap !== cap) gamesettings.write({ FramerateCap: cap }); } catch { /* fichier occupé */ }
+}
+
 async function launch(uri) {
   if (PLATFORM.os !== 'windows') return launchElsewhere(uri);
   const running = await robloxRunning();
@@ -194,6 +203,7 @@ async function launch(uri) {
   prepareVersion(v, warnings);
   const target = uri ? history.parseLaunch(uri) : null;
   store.data.lastLaunch = target ? { ...target, at: Date.now() } : null; // pour marquer un serveur privé dans l'historique
+  if (!running) applyFpsLimit();
   await robloxOs.launch(uri, v);
   ensureProtocol();
 
@@ -807,9 +817,18 @@ const handlers = {
     const running = await robloxRunning();
     let settingsWritten = false;
     if (!running) {
-      settingsWritten = gamesettings.write({ ...preset.settings, FramerateCap: optimizer.framerateFor(id, store.data.hardware) });
+      settingsWritten = gamesettings.write({ ...preset.settings, FramerateCap: optimizer.fpsCap(store.data.launch.fpsLimit, id, store.data.hardware) });
     }
     return { ok: true, settingsWritten, running };
+  },
+  // → { ok, written, running } : si Roblox est ouvert, la limite sera écrite au prochain lancement par BloxPlus.
+  'optimizer:setFpsLimit': async (limit) => {
+    if (!optimizer.FPS_LIMITS.includes(limit)) throw new Error("Limite d'images/s inconnue.");
+    need('fastFlags');
+    store.set('launch.fpsLimit', limit);
+    const running = await robloxRunning();
+    const cap = optimizer.fpsCap(limit, store.data.preset, store.data.hardware);
+    return { ok: true, running, written: running ? false : gamesettings.write({ FramerateCap: cap }) };
   },
   'optimizer:tweaks': async () => {
     const v = currentVersion();
